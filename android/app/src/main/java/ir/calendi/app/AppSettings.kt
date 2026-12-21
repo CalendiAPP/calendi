@@ -41,9 +41,14 @@ class AppSettings(context: Context) {
     val hasCustomLocation: Boolean
         get() = !customLat.isNaN() && !customLng.isNaN()
 
+    // نام‌های JVM متفاوت از setterهای Compose (تداخل امضای JVM را می‌شکند)
+    @JvmName("saveLang")
     fun setLang(value: String) { lang = value; prefs.edit().putString("lang", value).apply() }
+    @JvmName("saveCal")
     fun setCal(value: String) { cal = value; prefs.edit().putString("cal", value).apply() }
+    @JvmName("saveHijriOffset")
     fun setHijriOffset(value: Int) { hijriOffset = value; prefs.edit().putInt("hijri_offset", value).apply() }
+    @JvmName("saveConvention")
     fun setConvention(value: String) { convention = value; prefs.edit().putString("convention", value).apply() }
     fun setCity(value: String) {
         cityId = value; prefs.edit().putString("city", value).apply()
