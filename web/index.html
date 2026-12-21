@@ -73,10 +73,6 @@
     <main class="main">
       <!-- ─── تقویم ─── -->
       <section id="tab-calendar" class="panel active">
-        <!-- نوار فصلی (به سبک time.ir — برای هر فصل یک تصویر) -->
-        <div class="season-band" aria-hidden="true">
-          <img id="seasonImg" src="img/seasons/autumn.jpg" alt="" loading="lazy" />
-        </div>
         <div class="month-toolbar">
           <button id="btnPrev" class="icon-btn" aria-label="ماه قبل">
             <svg viewBox="0 0 24 24" class="ico chev rtl-flip"><path d="M9 18l6-6-6-6" /></svg>
@@ -121,6 +117,12 @@
             <ul id="noteList" class="note-list"></ul>
           </div>
         </aside>
+
+        <!-- ─── رخدادها و تعطیلاتِ این ماه ─── -->
+        <section id="monthEvents" class="month-events" aria-labelledby="meTitle">
+          <h2 id="meTitle" class="me-title">📌 رخدادها و تعطیلاتِ این ماه</h2>
+          <div id="monthEventsList" class="me-list"></div>
+        </section>
 
       </section>
 
@@ -199,28 +201,18 @@
       <section id="tab-lit" class="panel">
         <!-- ─── ادبیات: داستانِ روز و غزلِ روز ─── -->
         <section id="litSection" class="lit-section card-panel" aria-labelledby="litTitle">
-          <h2 id="litTitle" class="lit-title">از شاهنامه و حافظ</h2>
-          <div class="lit-grid">
-            <div class="lit-col">
-              <div class="lit-col-head">
-                <h3 id="litStoryTitle">شاهنامهٔ امروز</h3>
-              </div>
-              <div id="litStoryCard"></div>
-            </div>
-            <div class="lit-col">
-              <div class="lit-col-head">
-                <h3 id="litHafezTitle">حافظِ امروز</h3>
-              </div>
-              <div id="litGhazalCard"></div>
-            </div>
-            <div class="lit-col">
-              <div class="lit-col-head">
-                <h3 id="litPoemTitle">شعرِ امروز</h3>
-              </div>
-              <div id="litPoemCard"></div>
-            </div>
+          <h2 id="litTitle" class="lit-title">پنج بزرگِ ادبِ فارسی</h2>
+          <p class="lit-subtitle">از هر شاعر یک نمونه — با «نمونهٔ دیگر» بچرخانید و با «خواندنِ کامل» متنِ تمام را ببینید</p>
+          <div class="lit-grid" id="litGrid">
+            <div id="litCard-ferdowsi" class="lit-col"></div>
+            <div id="litCard-hafez" class="lit-col"></div>
+            <div id="litCard-khayyam" class="lit-col"></div>
+            <div id="litCard-saadi" class="lit-col"></div>
+            <div id="litCard-shahriar" class="lit-col"></div>
           </div>
         </section>
+
+
 
       </section>
 
@@ -245,6 +237,22 @@
               <div class="game-card-body">
                 <h3>🎲 تخته نرد</h3>
                 <p>نرد کلاسیک ایرانی — شما سفید، کامپیوتر تیره.</p>
+              </div>
+              <span class="game-play">شروع بازی</span>
+            </button>
+            <button class="game-card" data-game="hokm">
+              <img src="img/games/hokmcard.jpg" alt="" loading="lazy" width="300" height="170" />
+              <div class="game-card-body">
+                <h3>🂡 حکم</h3>
+                <p>حکمِ ایرانیِ چهارنفره — شما و شریک‌تان در برابر دو حریف.</p>
+              </div>
+              <span class="game-play">شروع بازی</span>
+            </button>
+            <button class="game-card" data-game="domino">
+              <img src="img/games/dominocard.jpg" alt="" loading="lazy" width="300" height="170" />
+              <div class="game-card-body">
+                <h3>⚀ دومینو</h3>
+                <p>زنجیره را بسازید — شما در برابر کامپیوتر.</p>
               </div>
               <span class="game-play">شروع بازی</span>
             </button>
@@ -287,7 +295,7 @@
         <a href="https://github.com/CalendiAPP/calendi" target="_blank" rel="noopener" class="gh-link" title="گیت‌هاب کلندی" aria-label="گیت‌هاب کلندی">
           <svg viewBox="0 0 16 16" class="gh-ico" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A7.995 7.995 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
         </a>
-        <span id="footerVersion" class="footer-version">v0.4.0</span>
+        <span id="footerVersion" class="footer-version">v0.5.0</span>
       </div>
     </footer>
   </div>

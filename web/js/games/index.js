@@ -1,5 +1,5 @@
-// ═══ کلندی — منوی بازی‌ها v0.4 ═══
-// پنج بازی محلی و آفلاین: شطرنج، نرد، دوز، منچ و مار و پله.
+// ═══ کلندی — منوی بازی‌ها v0.5 ═══
+// هفت بازیِ محلی و آفلاین: شطرنج، نرد، حکم، دومینو، دوز، منچ و مار و پله.
 
 import { clearBoard } from "./ui.js";
 import { startLudo } from "./ludo.js";
@@ -7,16 +7,20 @@ import { startSNL } from "./snl.js";
 import { startTTT } from "./tictactoe.js";
 import { startChess } from "./chess.js";
 import { startBackgammon } from "./backgammon.js";
+import { startHokm } from "./hokm.js";
+import { startDomino } from "./domino.js";
 
 const TITLES = {
   chess: "شطرنج — شما سپید هستید",
   backgammon: "تخته نرد — شما سفید هستید",
+  hokm: "حکم — تیمِ شما: شما + شریکِ شمال",
+  domino: "دومینو — شما در برابر کامپیوتر",
   tictactoe: "دوز — شما ⨯ هستید",
   ludo: "منچ چهارنفره — شما قرمز هستید",
   snl: "مار و پله — شما قرمز هستید",
 };
 
-const GAMES = { chess: startChess, backgammon: startBackgammon, tictactoe: startTTT, ludo: startLudo, snl: startSNL };
+const GAMES = { chess: startChess, backgammon: startBackgammon, hokm: startHokm, domino: startDomino, tictactoe: startTTT, ludo: startLudo, snl: startSNL };
 
 let cleanup = null;
 

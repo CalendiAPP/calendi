@@ -1,5 +1,7 @@
-// ═══ کلندی — منچ چهارنفره v0.4 ═══
-// کاربر قرمز + سه کامپیوتر (سبز، زرد، آبی). مهرهٔ کاربر با حلقهٔ سفید و ستاره مشخص است.
+// ═══ کلندی — منچ چهارنفره v0.5 (بازطراحی کامل) ═══
+// تختهٔ جدید: صفحه‌های رنگیِ گوشه‌ها، مسیرِ کرم با خانه‌های شروعِ رنگی، هدفِ چهارگوشه.
+// حرکت‌ها گام‌به‌گام انیمیت می‌شوند؛ مهرهٔ کاربر (قرمز ★) با حلقهٔ سفید.
+// کاربر + سه کامپیوتر (سبز، زرد، آبی).
 
 import { renderLegend, clearBoard, dieHTML, rollDie, delay, faNum } from "./ui.js";
 
@@ -27,8 +29,19 @@ const HOME = [
 ];
 const COLORS = ["قرمز", "سبز", "زرد", "آبی"];
 const MAX = 56;
+const BASE_SLOTS = [
+  [[2.1, 2.1], [3.9, 2.1], [2.1, 3.9], [3.9, 3.9]],
+  [[11.1, 2.1], [12.9, 2.1], [11.1, 3.9], [12.9, 3.9]],
+  [[11.1, 11.1], [12.9, 11.1], [11.1, 12.9], [12.9, 12.9]],
+  [[2.1, 11.1], [3.9, 11.1], [2.1, 12.9], [3.9, 12.9]],
+];
 
 const absIdx = (p, s) => (START[p] + s) % 52;
+
+function pathCenter(abs) {
+  const [c, r] = PATH[abs];
+  return [((c + 0.5) / 15) * 100, ((r + 0.5) / 15) * 100];
+}
 
 export function startLudo({ status, board, controls, legend }) {
   const steps = [[-1, -1, -1, -1], [-1, -1, -1, -1], [-1, -1, -1, -1], [-1, -1, -1, -1]];
@@ -36,67 +49,78 @@ export function startLudo({ status, board, controls, legend }) {
   let sixStreak = 0;
   let over = false;
   let awaiting = null;
+  let busy = false;
   let timer = null;
 
   clearBoard(board);
+  board.className = "game-board ludo2-board";
 
+  /* ─── ساخت تخته ─── */
+  const basePos = [
+    "1 / 7", "1 / 7", "10 / 16", "10 / 16", // ردیف‌ها
+  ];
   const bases = [
-    { r: "1 / 7", c: "1 / 7", cls: "base-red" },
-    { r: "1 / 7", c: "10 / 16", cls: "base-green" },
-    { r: "10 / 16", c: "10 / 16", cls: "base-yellow" },
-    { r: "10 / 16", c: "1 / 7", cls: "base-blue" },
+    { r: "1 / 7", c: "1 / 7", cls: "base-p0" },
+    { r: "1 / 7", c: "10 / 16", cls: "base-p1" },
+    { r: "10 / 16", c: "10 / 16", cls: "base-p2" },
+    { r: "10 / 16", c: "1 / 7", cls: "base-p3" },
   ];
   for (const b of bases) {
     const d = document.createElement("div");
-    d.className = `ludo-base ${b.cls}`;
+    d.className = `ludo2-base ${b.cls}`;
     d.style.gridRow = b.r;
     d.style.gridColumn = b.c;
+    for (let k = 0; k < 4; k++) {
+      const slot = document.createElement("span");
+      slot.className = "ludo2-slot";
+      slot.style.top = `${(k % 2 === 0 ? 24 : 62)}%`;
+      slot.style.left = `${(k < 2 ? 24 : 62)}%`;
+      d.appendChild(slot);
+    }
     board.appendChild(d);
   }
   for (let i = 0; i < 52; i++) {
     const [c, r] = PATH[i];
     const d = document.createElement("div");
-    d.className = "ludo-cell";
+    d.className = "ludo2-cell";
     d.style.gridRowStart = r + 1;
     d.style.gridColumnStart = c + 1;
     const si = START.indexOf(i);
-    if (si >= 0) d.classList.add(["start-red", "start-green", "start-yellow", "start-blue"][si]);
+    if (si >= 0) {
+      d.classList.add(`start-p${si}`);
+      d.innerHTML = `<span class="cell-arrow a${si}">➜</span>`;
+    }
     board.appendChild(d);
   }
   HOME.forEach((col, p) => {
-    col.forEach(([c, r]) => {
+    col.forEach(([c, r], k) => {
       const d = document.createElement("div");
-      d.className = `ludo-cell home-${["red", "green", "yellow", "blue"][p]}`;
+      d.className = `ludo2-cell home-p${p}`;
       d.style.gridRowStart = r + 1;
       d.style.gridColumnStart = c + 1;
+      d.innerHTML = `<span class="home-dot" style="opacity:${(k + 1) / 5.5}"></span>`;
       board.appendChild(d);
     });
   });
   const goal = document.createElement("div");
-  goal.className = "ludo-goal";
+  goal.className = "ludo2-goal";
   goal.style.gridRow = "8 / 9";
   goal.style.gridColumn = "8 / 9";
+  goal.innerHTML = `<span class="g-tri t0"></span><span class="g-tri t1"></span><span class="g-tri t2"></span><span class="g-tri t3"></span>`;
   board.appendChild(goal);
 
+  /* ─── مهره‌ها ─── */
   const tokEls = [];
   for (let p = 0; p < 4; p++) {
     for (let i = 0; i < 4; i++) {
       const t = document.createElement("div");
-      t.className = `ludo-token p${p}` + (p === 0 ? " me" : "");
-      t.title = p === 0 ? "مهرهٔ شما" : `مهرهٔ کامپیوتر (${COLORS[p]})`;
+      t.className = `ludo2-token p${p}` + (p === 0 ? " me" : "");
+      t.title = p === 0 ? "مهرهٔ شما (قرمز)" : `مهرهٔ کامپیوتر (${COLORS[p]})`;
+      t.innerHTML = p === 0 ? `<span class="tok-star">★</span>` : "";
       board.appendChild(t);
       tokEls.push(t);
     }
   }
-
-  const BASE_SLOTS = [
-    [[2.2, 2.2], [3.8, 2.2], [2.2, 3.8], [3.8, 3.8]],
-    [[11.2, 2.2], [12.8, 2.2], [11.2, 3.8], [12.8, 3.8]],
-    [[11.2, 11.2], [12.8, 11.2], [11.2, 12.8], [12.8, 12.8]],
-    [[2.2, 11.2], [3.8, 11.2], [2.2, 12.8], [3.8, 12.8]],
-  ];
-
-  const cellXY = (col, row) => [((col + 0.5) / 15) * 100, ((row + 0.5) / 15) * 100];
 
   function placeTokens() {
     const spots = {};
@@ -109,29 +133,28 @@ export function startLudo({ status, board, controls, legend }) {
           x = (c / 15) * 100; y = (r / 15) * 100;
         } else if (step === 56) {
           const off = spots["G"] || 0; spots["G"] = off + 1;
-          const [cx, cy] = cellXY(7, 7);
-          x = cx + (off % 2 === 0 ? -2.2 : 2.2);
-          y = cy + (off < 2 ? -2.2 : 2.2);
+          x = 50 + (off % 2 === 0 ? -4 : 4);
+          y = 50 + (off < 2 ? -4 : 4);
         } else if (step >= 51) {
           const [c, r] = HOME[p][step - 51];
-          [x, y] = cellXY(c, r);
-          x += (spots[`H${p}${step}`] || 0) * 1.8 - 1.8;
-          spots[`H${p}${step}`] = (spots[`H${p}${step}`] || 0) + 1;
+          [x, y] = [((c + 0.5) / 15) * 100, ((r + 0.5) / 15) * 100];
         } else {
-          const [c, r] = PATH[absIdx(p, step)];
-          [x, y] = cellXY(c, r);
+          [x, y] = pathCenter(absIdx(p, step));
           const key = `P${absIdx(p, step)}`;
           const off = spots[key] || 0; spots[key] = off + 1;
-          x += off * 2.2 - 2.2;
-          y -= off * 2.2;
+          x += off * 2.6 - 2.6;
+          y -= off * 2.6;
         }
         const el = tokEls[p * 4 + i];
         el.style.left = `${x}%`;
         el.style.top = `${y}%`;
+        el.style.transform = "translate(-50%,-50%)";
+        el.style.transitionDuration = ".16s";
       }
     }
   }
 
+  /* ─── منطق ─── */
   function movable(p, dice) {
     const out = [];
     for (let i = 0; i < 4; i++) {
@@ -157,9 +180,36 @@ export function startLudo({ status, board, controls, legend }) {
     return false;
   }
 
-  function applyMove(p, i, dice) {
-    const s = steps[p][i];
-    steps[p][i] = s === -1 ? 0 : s + dice;
+  function tokenSpotXY(p, i, step) {
+    // جای دقیقِ مهره بعد از این گام (برای انیمیشن)
+    if (step === -1) {
+      const [c, r] = BASE_SLOTS[p][i];
+      return [(c / 15) * 100, (r / 15) * 100];
+    }
+    if (step === 56) return [50, 50];
+    if (step >= 51) {
+      const [c, r] = HOME[p][step - 51];
+      return [((c + 0.5) / 15) * 100, ((r + 0.5) / 15) * 100];
+    }
+    return pathCenter(absIdx(p, step));
+  }
+
+  async function animateMove(p, i, dice) {
+    const el = tokEls[p * 4 + i];
+    el.classList.add("moving");
+    const from = steps[p][i];
+    const path = [];
+    if (from === -1) path.push(0);
+    else for (let s = from + 1; s <= Math.min(from + dice, 56); s++) path.push(s);
+    for (const s of path) {
+      const [x, y] = tokenSpotXY(p, i, s);
+      el.style.left = `${x}%`;
+      el.style.top = `${y}%`;
+      await delay(150);
+    }
+    el.classList.remove("moving");
+    steps[p][i] = path[path.length - 1];
+    // گرفتن مهره: برگشت انیمیت‌شدهٔ مهرهٔ خورده‌شده
     let captured = false;
     const ns = steps[p][i];
     if (ns <= 50) {
@@ -172,12 +222,17 @@ export function startLudo({ status, board, controls, legend }) {
             if (sj >= 0 && sj <= 50 && absIdx(q, sj) === target) {
               steps[q][j] = -1;
               captured = true;
+              const cel = tokEls[q * 4 + j];
+              cel.classList.add("captured");
+              const [c, r] = BASE_SLOTS[q][j];
+              cel.style.left = `${(c / 15) * 100}%`;
+              cel.style.top = `${(r / 15) * 100}%`;
+              setTimeout(() => cel.classList.remove("captured"), 500);
             }
           }
         }
       }
     }
-    placeTokens();
     return captured;
   }
 
@@ -189,7 +244,7 @@ export function startLudo({ status, board, controls, legend }) {
     })));
   }
 
-  const chip = (v) => `<span class="ludo-chip">${dieHTML(v)}</span>`;
+  const chip = (v) => `<span class="ludo2-chip">${dieHTML(v)}</span>`;
 
   function update(msg, rollable) {
     status.innerHTML = msg;
@@ -205,8 +260,8 @@ export function startLudo({ status, board, controls, legend }) {
     }
     if (rollable) {
       const btn = document.createElement("button");
-      btn.className = "primary-btn";
-      btn.textContent = "🎲 تاس بینداز";
+      btn.className = "primary-btn dice-btn";
+      btn.innerHTML = `<span class="dice-ico">🎲</span> تاس بینداز`;
       btn.onclick = userRoll;
       controls.appendChild(btn);
     }
@@ -220,7 +275,8 @@ export function startLudo({ status, board, controls, legend }) {
   function finishCheck(p) {
     if (steps[p].every((s) => s === 56)) {
       over = true;
-      update(`${p === 0 ? "🏆 شما بردید!" : `🤖 ${nameOf(p)} برد — دوباره تلاش کنید!`}`);
+      placeTokens();
+      update(`${p === 0 ? "🏆 همهٔ مهره‌های شما به خانه رسید — بردید!" : `🤖 ${nameOf(p)} برد — دوباره تلاش کنید!`}`);
       return true;
     }
     return false;
@@ -248,16 +304,19 @@ export function startLudo({ status, board, controls, legend }) {
     return best;
   }
 
-  function doMove(p, i, dice, cap) {
-    applyMove(p, i, dice);
+  async function doMove(p, i, dice, cap) {
+    busy = true;
+    cap = await animateMove(p, i, dice);
     const s = steps[p][i];
-    const where = s === 56 ? "رسید به خانه!" : s >= 51 ? "در ستون خانه" : cap ? "و یک مهره گرفت!" : "";
+    const where = s === 56 ? "رسید به خانه!" : s >= 51 ? "در ستونِ خانه" : cap ? "و یک مهره گرفت!" : "";
+    placeTokens();
+    busy = false;
     if (finishCheck(p)) return;
     const again = dice === 6 || cap;
     if (again) {
       update(`${nameOf(p)}: ${chip(dice)} ${where} — نوبتِ دوباره!`);
-      if (p === 0) setTimeout(() => update("نوبت شما — تاس بیندازید", true), 700);
-      else timer = setTimeout(aiRoll, 900);
+      if (p === 0) setTimeout(() => update("نوبت شما — تاس بیندازید", true), 750);
+      else timer = setTimeout(aiRoll, 950);
       return;
     }
     update(`${nameOf(p)}: ${chip(dice)} ${where}`);
@@ -265,24 +324,24 @@ export function startLudo({ status, board, controls, legend }) {
       turn = (p + 1) % 4;
       if (turn === 0) update("نوبت شما — تاس بیندازید", true);
       else aiTurn();
-    }, 900);
+    }, 950);
   }
 
-  function userRoll() {
-    if (over || turn !== 0 || awaiting) return;
+  async function userRoll() {
+    if (over || turn !== 0 || awaiting || busy) return;
     const v = rollDie();
     sixStreak = v === 6 ? sixStreak + 1 : 0;
     if (sixStreak === 3) {
       sixStreak = 0;
-      update("سه شش پشت‌سرهم! نوبت می‌رود به بعدی.");
-      setTimeout(nextTurn, 900);
+      update("سه ششِ پشت‌سرهم! نوبت می‌رود به بعدی.");
+      setTimeout(nextTurn, 950);
       return;
     }
     const moves = movable(0, v);
     if (!moves.length) {
       update(`${chip(v)} حرکتی ندارید.${v === 6 ? " دوباره بیندازید" : ""}`);
-      if (v === 6) setTimeout(userRoll, 900);
-      else setTimeout(() => { turn = 1; aiTurn(); }, 1100);
+      if (v === 6) setTimeout(userRoll, 950);
+      else setTimeout(() => { turn = 1; aiTurn(); }, 1150);
       return;
     }
     if (moves.length === 1 || !moves.some((m) => captures(0, m.i, v))) {
@@ -310,10 +369,10 @@ export function startLudo({ status, board, controls, legend }) {
 
   function aiTurn() {
     update(`نوبت ${nameOf(turn)}…`);
-    timer = setTimeout(aiRoll, 800);
+    timer = setTimeout(aiRoll, 850);
   }
 
-  function aiRoll() {
+  async function aiRoll() {
     if (over) return;
     const p = turn;
     const v = rollDie();
@@ -321,14 +380,14 @@ export function startLudo({ status, board, controls, legend }) {
     if (sixStreak === 3) {
       sixStreak = 0;
       update(`${nameOf(p)}: سه شش! نوبت رد شد.`);
-      setTimeout(nextTurn, 800);
+      setTimeout(nextTurn, 850);
       return;
     }
     const moves = movable(p, v);
     if (!moves.length) {
       update(`${nameOf(p)}: ${chip(v)} حرکتی ندارد.`);
-      if (v === 6) timer = setTimeout(aiRoll, 800);
-      else setTimeout(nextTurn, 800);
+      if (v === 6) timer = setTimeout(aiRoll, 850);
+      else setTimeout(nextTurn, 850);
       return;
     }
     const m = bestMove(p, v, moves);

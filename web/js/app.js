@@ -208,7 +208,7 @@ function applyLang() {
   $("noteInput").placeholder = L("notePlaceholder");
   document.querySelector(".note-repeat span").textContent = L("yearly");
   const fv = document.getElementById("footerVersion");
-  if (fv) fv.textContent = "v0.4.0";
+  if (fv) fv.textContent = "v0.5.0";
   updateLiteratureLang(state.lang, faDigits);
   // تنظیمات
   const dlg = $("settingsDlg");
@@ -232,19 +232,6 @@ function renderAll() {
   renderDayPanel();
   renderPrayer();
   renderQibla();
-  updateSeasonBand();
-}
-
-/* ─── نوار فصلی ─── */
-
-function updateSeasonBand() {
-  const img = $("seasonImg");
-  if (!img || !state.monthData) return;
-  const cell = (state.monthData.weeks && state.monthData.weeks[0] && state.monthData.weeks[0][0]) || state.today;
-  const m = cell && cell.jalali ? cell.jalali.m : state.m;
-  const season = m <= 3 ? "spring" : m <= 6 ? "summer" : m <= 9 ? "autumn" : "winter";
-  const next = `img/seasons/${season}.jpg`;
-  if (!img.src.endsWith(next)) img.src = next;
 }
 
 function renderMonth() {
@@ -314,6 +301,39 @@ function renderMonth() {
     }
     cal.appendChild(row);
   }
+  renderMonthEvents(data);
+}
+
+/* ─── رخدادها و تعطیلاتِ ماه ─── */
+
+function renderMonthEvents(data) {
+  const list = $("monthEventsList");
+  if (!list) return;
+  const rows = [];
+  for (const week of data.weeks) {
+    for (const cell of week) {
+      if (cell.other || !cell.occ || !cell.occ.length) continue;
+      for (const o of cell.occ) {
+        rows.push({ d: dayNumber(cell), jdn: cell.jdn, fa: o.fa, en: o.en, kind: o.kind, holiday: !!cell.holiday, today: !!cell.today });
+      }
+    }
+  }
+  rows.sort((a, b) => (a.jdn % 10000) - (b.jdn % 10000));
+  if (!rows.length) {
+    list.innerHTML = `<div class="me-empty">${L("noData")}</div>`;
+    return;
+  }
+  list.innerHTML = rows.map((r) => {
+    const txt = state.lang === "fa" ? r.fa : r.en;
+    const kindLabel = state.lang === "fa"
+      ? (r.kind === "holiday" ? "تعطیل رسمی" : r.kind === "lunar" ? "قمری" : r.kind === "world" ? "جهانی" : "مناسبت")
+      : (r.kind === "holiday" ? "official holiday" : r.kind === "lunar" ? "lunar" : r.kind === "world" ? "world" : "occasion");
+    return `<button class="me-row${r.holiday ? " hol" : ""}${r.today ? " now" : ""}" data-jdn="${r.jdn}">
+      <span class="me-day">${num(state.lang, r.d)}</span>
+      <span class="me-text">${txt}</span>
+      <span class="me-badge k-${r.kind}">${kindLabel}</span>
+    </button>`;
+  }).join("");
 }
 
 /* ─── پنل روز ─── */
@@ -674,6 +694,12 @@ function bindEvents() {
   $("calendar").addEventListener("click", (e) => {
     const day = e.target.closest(".day");
     if (day) selectJdn(parseInt(day.dataset.jdn, 10), { navigate: false });
+  });
+
+  // رخدادهای ماه → انتخابِ آن روز
+  $("monthEventsList").addEventListener("click", (e) => {
+    const row = e.target.closest(".me-row");
+    if (row) selectJdn(parseInt(row.dataset.jdn, 10), { navigate: false });
   });
 
   // صفحه‌کلید
