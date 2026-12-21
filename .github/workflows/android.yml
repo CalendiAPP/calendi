@@ -21,8 +21,8 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # SDK اندروید به‌صورت پیش‌فرض روی ubuntu-latest نصب است
+      # (ANDROID_HOME تنظیم شده و لایسنس‌ها پذیرفته شده‌اند).
 
       - uses: dtolnay/rust-toolchain@stable
         with:
