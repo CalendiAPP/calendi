@@ -69,10 +69,24 @@ data class LitGhazal(
     val src: String,
 )
 
-object Lit {
-    private var cache: Pair<List<LitStory>, List<LitGhazal>>? = null
+/** شعرِ روز: خیام (رباعی)، سعدی و شهریار (غزل) */
+data class LitPoem(
+    val id: String,
+    val poet: String,
+    val poetFa: String,
+    val sub: String,
+    val m1: String,
+    val m2: String,
+    val text: String,
+    val img: String,
+    val src: String,
+)
 
-    fun load(context: Context): Pair<List<LitStory>, List<LitGhazal>> {
+object Lit {
+    private var cache: Triple<List<LitStory>, List<LitGhazal>, List<LitPoem>>? = null
+    val POETS = listOf("khayyam", "saadi", "shahriar")
+
+    fun load(context: Context): Triple<List<LitStory>, List<LitGhazal>, List<LitPoem>> {
         cache?.let { return it }
         val root = JSONObject(
             context.assets.open("literature.json").bufferedReader().use { it.readText() }
@@ -110,7 +124,25 @@ object Lit {
                 )
             )
         }
-        cache = stories to ghazals
+        val poems = mutableListOf<LitPoem>()
+        val parr = root.getJSONArray("poems")
+        for (i in 0 until parr.length()) {
+            val o = parr.getJSONObject(i)
+            poems.add(
+                LitPoem(
+                    id = o.getString("id"),
+                    poet = o.getString("poet"),
+                    poetFa = o.getString("poetFa"),
+                    sub = o.getString("sub"),
+                    m1 = o.getString("m1"),
+                    m2 = o.getString("m2"),
+                    text = o.getString("text"),
+                    img = o.getString("img"),
+                    src = o.getString("src"),
+                )
+            )
+        }
+        cache = Triple(stories, ghazals, poems)
         return cache!!
     }
 
@@ -134,9 +166,69 @@ object Lit {
             .putLong("${kind}_jdn", jdn)
             .apply()
     }
+
+    /** شاعرِ روز یا انتخاب کاربر (poem_poet + poem_jdn) */
+    fun currentPoet(poems: List<LitPoem>, jdn: Long, context: Context): String {
+        val prefs = context.getSharedPreferences("calendi.lit", Context.MODE_PRIVATE)
+        val savedPoet = prefs.getString("poem_poet", null)
+        val savedId = prefs.getString("poem_id", null)
+        val savedJdn = prefs.getLong("poem_jdn", -1)
+        if (savedPoet != null && savedId != null && savedJdn == jdn && poems.any { it.poet == savedPoet && it.id == savedId }) {
+            return savedPoet
+        }
+        return POETS[(((jdn % 3) + 3) % 3).toInt()]
+    }
+
+    fun poetOf(poems: List<LitPoem>, poet: String) = poems.filter { it.poet == poet }
+
+    fun savePoemPick(context: Context, id: String, poet: String, jdn: Long) {
+        context.getSharedPreferences("calendi.lit", Context.MODE_PRIVATE)
+            .edit()
+            .putString("poem_id", id)
+            .putString("poem_poet", poet)
+            .putLong("poem_jdn", jdn)
+            .apply()
+    }
 }
 
-/** تصویر فشرده از assets برای کارت */
+/** برچسب کوتاه شاعر برای چیپ‌ها و سرصفحهٔ لیست */
+private fun poetFaName(poet: String) = when (poet) {
+    "khayyam" -> "☀️ خیام"
+    "saadi" -> "🌹 سعدی"
+    else -> "✒️ شهریار"
+}
+
+/** تصویر فصلی کم‌رنگ، بالای صفحهٔ تقویم (سبک time.ir) */
+@Composable
+fun SeasonBand(month: Int) {
+    val context = LocalContext.current
+    val season = when {
+        month <= 3 -> "spring"
+        month <= 6 -> "summer"
+        month <= 9 -> "autumn"
+        else -> "winter"
+    }
+    val bmp = remember(season) {
+        val opts = BitmapFactory.Options().apply { inSampleSize = 2 }
+        try {
+            context.assets.open("seasons/$season.jpg").use {
+                BitmapFactory.decodeStream(it, null, opts)
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+    if (bmp != null) {
+        Image(
+            bitmap = bmp.asImageBitmap(),
+            contentDescription = null,
+            modifier = Modifier.fillMaxWidth().height(96.dp),
+            contentScale = ContentScale.Crop,
+            alpha = 0.32f,
+        )
+    }
+}
+
 @Composable
 private fun litImage(img: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -161,16 +253,32 @@ fun LiteratureSection(settings: AppSettings, today: DayCell) {
     val s = Str.of(settings.lang)
     val fa = settings.lang == "fa"
     val cs = MaterialTheme.colorScheme
-    val (stories, ghazals) = remember { Lit.load(context) }
+    val (stories, ghazals, poems) = remember { Lit.load(context) }
 
     val storyIdx = remember { mutableStateOf(Lit.pickOf(stories, stories.map { it.id }, today.jdn, "story", context)) }
     val ghazalIdx = remember { mutableStateOf(Lit.pickOf(ghazals, ghazals.map { it.id }, today.jdn, "ghazal", context)) }
 
-    var reader by remember { mutableStateOf<String?>(null) } // "story"/"ghazal"
+    // شعرِ روز: شاعر + شمارهٔ شعر در همان شاعر
+    var poemPoet by remember { mutableStateOf(Lit.currentPoet(poems, today.jdn, context)) }
+    var poemIdx by remember(poemPoet) {
+        val prefs = context.getSharedPreferences("calendi.lit", Context.MODE_PRIVATE)
+        val savedId = prefs.getString("poem_id", null)
+        val savedJdn = prefs.getLong("poem_jdn", -1)
+        val list = Lit.poetOf(poems, poemPoet)
+        val idx = if (savedId != null && savedJdn == today.jdn) {
+            val i = list.indexOfFirst { it.id == savedId }
+            if (i >= 0) i else (((today.jdn / 3) % list.size).toInt())
+        } else (((today.jdn / 3) % list.size).toInt())
+        mutableStateOf(idx)
+    }
+
+    var reader by remember { mutableStateOf<String?>(null) } // "story"/"ghazal"/"poem"
     var listFor by remember { mutableStateOf<String?>(null) }
 
     val story = stories.getOrNull(storyIdx.value) ?: return
     val ghazal = ghazals.getOrNull(ghazalIdx.value) ?: return
+    val poemList = Lit.poetOf(poems, poemPoet)
+    val poem = poemList.getOrNull(poemIdx) ?: return
 
     fun next(list: List<*>, cur: Int, kind: String, idOf: (Int) -> String): Int {
         val n = (cur + 1) % list.size
@@ -224,6 +332,54 @@ fun LiteratureSection(settings: AppSettings, today: DayCell) {
         )
     }
 
+    Spacer(Modifier.height(10.dp))
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        Column(Modifier.weight(1f)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+                Lit.POETS.forEach { poet ->
+                    val on = poet == poemPoet
+                    Text(
+                        poetFaName(poet),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (on) cs.primary else cs.onSurfaceVariant,
+                        modifier = Modifier
+                            .background(
+                                if (on) cs.surfaceVariant else cs.surface,
+                                RoundedCornerShape(999.dp),
+                            )
+                            .clickable {
+                                val list = Lit.poetOf(poems, poet)
+                                val idx = (((today.jdn / 3) % list.size).toInt())
+                                Lit.savePoemPick(context, list[idx].id, poet, today.jdn)
+                                poemPoet = poet
+                            }
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
+                }
+            }
+            LitCardView(
+                img = poem.img,
+                badge = s.litDailyPick,
+                title = poem.sub,
+                sub = poem.poetFa,
+                m1 = poem.m1,
+                m2 = poem.m2,
+                body = null,
+                openLabel = s.litReadAll,
+                moreLabel = s.litAnotherPoem,
+                browseLabel = s.litBrowse,
+                onOpen = { reader = "poem" },
+                onMore = {
+                    val n = (poemIdx + 1) % poemList.size
+                    Lit.savePoemPick(context, poemList[n].id, poemPoet, today.jdn)
+                    poemIdx = n
+                },
+                onBrowse = { listFor = "poem" },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+
     // ─── خوانندهٔ کامل ───
     reader?.let { kind ->
         ModalBottomSheet(onDismissRequest = { reader = null }) {
@@ -237,6 +393,18 @@ fun LiteratureSection(settings: AppSettings, today: DayCell) {
                     lines = null,
                     summary = story.summary,
                     src = story.src,
+                    fa = fa,
+                )
+            } else if (kind == "poem") {
+                LitReaderView(
+                    img = poem.img,
+                    title = poem.poetFa,
+                    sub = poem.sub,
+                    m1 = null,
+                    m2 = null,
+                    lines = poem.text.split("\n"),
+                    summary = null,
+                    src = poem.src,
                     fa = fa,
                 )
             } else {
@@ -260,7 +428,11 @@ fun LiteratureSection(settings: AppSettings, today: DayCell) {
     listFor?.let { kind ->
         ModalBottomSheet(onDismissRequest = { listFor = null }) {
             Text(
-                if (kind == "story") s.litShahnameh else s.litHafez,
+                when (kind) {
+                    "story" -> s.litShahnameh
+                    "poem" -> s.litPoems
+                    else -> s.litHafez
+                },
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
             )
@@ -280,6 +452,34 @@ fun LiteratureSection(settings: AppSettings, today: DayCell) {
                                 }
                                 .padding(vertical = 12.dp),
                         )
+                    }
+                } else if (kind == "poem") {
+                    Lit.POETS.forEach { poet ->
+                        item(key = "h_$poet") {
+                            Text(
+                                poetFaName(poet),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = cs.secondary,
+                                modifier = Modifier.padding(vertical = 8.dp),
+                            )
+                        }
+                        val list = Lit.poetOf(poems, poet)
+                        itemsIndexed(list) { i, it ->
+                            Text(
+                                it.sub + " — " + it.m1,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (poet == poemPoet && i == poemIdx) cs.primary else cs.onSurface,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        Lit.savePoemPick(context, it.id, poet, today.jdn)
+                                        poemPoet = poet
+                                        poemIdx = i
+                                        listFor = null
+                                    }
+                                    .padding(vertical = 12.dp),
+                            )
+                        }
                     }
                 } else {
                     itemsIndexed(ghazals) { i, it ->

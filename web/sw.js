@@ -1,7 +1,7 @@
 // ═══ کلندی — سرویس‌ورکر (کارکرد آفلاین PWA) ═══
 // نسخهٔ کش را با هر تغییر در دارایی‌ها بالا ببرید.
 
-const CACHE = "calendi-v2";
+const CACHE = "calendi-v3";
 const ASSETS = [
   "./",
   "./index.html",
@@ -11,11 +11,14 @@ const ASSETS = [
   "./js/i18n.js",
   "./js/literature.js",
   "./js/literature-data.js",
+  "./js/games.js",
   "./pkg/calendi_wasm.js",
   "./pkg/calendi_wasm_bg.wasm",
-  "./fonts/Vazirmatn-Regular.woff2",
-  "./fonts/Vazirmatn-Medium.woff2",
-  "./fonts/Vazirmatn-Bold.woff2",
+  "./fonts/Shabnam-Regular.woff2",
+  "./fonts/Shabnam-Medium.woff2",
+  "./fonts/Shabnam-Bold.woff2",
+  "./fonts/Lalezar-Regular.ttf",
+  "./fonts/Gulzar-Regular.ttf",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
 ];

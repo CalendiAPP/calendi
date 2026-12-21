@@ -69,6 +69,8 @@ fun CalendarScreen(settings: AppSettings, today: DayCell) {
     }
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).verticalScroll(rememberScrollState())) {
+        // ─── نوار فصلی (سبک time.ir — بر پایهٔ ماه تقویم جلالی) ───
+        SeasonBand(if (settings.cal == "jalali") m else today.jm)
         // ─── سربرگ ماه ───
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             IconButton(onClick = { shiftMonth(settings, { y = it }, { m = it }, y, m, -1) }) {

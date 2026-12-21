@@ -52,6 +52,8 @@ interface Strings {
     val litAnotherGhazal: String
     val litBrowse: String
     val litReadAll: String
+    val litPoems: String
+    val litAnotherPoem: String
     fun yearOf(a: String): String
     fun seasonOf(s: String): String
     fun holidaysIn(n: Int): String
@@ -111,6 +113,8 @@ object Str {
         override val litAnotherGhazal = "یک غزل دیگر"
         override val litBrowse = "انتخاب از فهرست"
         override val litReadAll = "خواندن کامل"
+        override val litPoems = "شعرِ امروز"
+        override val litAnotherPoem = "یک شعر دیگر"
         override fun yearOf(a: String) = "سال $a"
         override fun seasonOf(s: String) = "فصل: $s"
         override fun holidaysIn(n: Int) = Util.faDigits(n.toString()) + " تعطیل رسمی"
@@ -167,6 +171,8 @@ object Str {
         override val litAnotherGhazal = "Another ghazal"
         override val litBrowse = "Browse all"
         override val litReadAll = "Read full text"
+        override val litPoems = "Today's poem"
+        override val litAnotherPoem = "Another poem"
         override fun yearOf(a: String) = "Year of the $a"
         override fun seasonOf(s: String) = "Season: $s"
         override fun holidaysIn(n: Int) = "$n official holidays"

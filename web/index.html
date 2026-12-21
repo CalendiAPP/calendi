@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="description" content="کلندی — تقویم فارسی دقیق: هجری شمسی، میلادی و هجری قمری با مناسبت‌ها، اوقات شرعی و قبله‌نما" />
-  <meta name="theme-color" content="#0d1520" />
+  <meta name="theme-color" content="#10131b" />
   <meta name="color-scheme" content="dark light" />
   <title>کلندی | تقویم فارسی</title>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -17,17 +17,17 @@
     <header class="topbar">
       <div class="brand">
         <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
-          <circle cx="24" cy="24" r="21" class="mark-ring" />
-          <circle cx="24" cy="24" r="3.4" class="mark-sun" />
-          <g class="mark-rays">
-            <line x1="24" y1="3" x2="24" y2="9" />
-            <line x1="24" y1="39" x2="24" y2="45" />
-            <line x1="3" y1="24" x2="9" y2="24" />
-            <line x1="39" y1="24" x2="45" y2="24" />
-            <line x1="9.2" y1="9.2" x2="13.4" y2="13.4" />
-            <line x1="34.6" y1="34.6" x2="38.8" y2="38.8" />
-            <line x1="38.8" y1="9.2" x2="34.6" y2="13.4" />
-            <line x1="13.4" y1="34.6" x2="9.2" y2="38.8" />
+          <!-- شمسهٔ هشت‌پر: دو مربع چرخیده + خورشید و هلال -->
+          <circle cx="24" cy="24" r="22.5" class="lg-ring" />
+          <rect x="11" y="11" width="26" height="26" rx="3.5" class="lg-star lg-star-fill" />
+          <rect x="11" y="11" width="26" height="26" rx="3.5" transform="rotate(45 24 24)" class="lg-star" />
+          <circle cx="24" cy="24" r="6.6" class="lg-sun" />
+          <circle cx="26.2" cy="22.4" r="5.1" class="lg-cres" />
+          <g class="lg-rays">
+            <line x1="24" y1="6.5" x2="24" y2="10.5" />
+            <line x1="24" y1="37.5" x2="24" y2="41.5" />
+            <line x1="6.5" y1="24" x2="10.5" y2="24" />
+            <line x1="37.5" y1="24" x2="41.5" y2="24" />
           </g>
         </svg>
         <div class="brand-text">
@@ -57,6 +57,10 @@
     <main class="main">
       <!-- ─── تقویم ─── -->
       <section id="tab-calendar" class="panel active">
+        <!-- نوار فصلی (به سبک time.ir — برای هر فصل یک تصویر) -->
+        <div class="season-band" aria-hidden="true">
+          <img id="seasonImg" src="img/seasons/autumn.jpg" alt="" loading="lazy" />
+        </div>
         <div class="month-toolbar">
           <button id="btnPrev" class="icon-btn" aria-label="ماه قبل">
             <svg viewBox="0 0 24 24" class="ico chev rtl-flip"><path d="M9 18l6-6-6-6" /></svg>
@@ -118,6 +122,35 @@
               </div>
               <div id="litGhazalCard"></div>
             </div>
+            <div class="lit-col">
+              <div class="lit-col-head">
+                <h3 id="litPoemTitle">شعرِ امروز</h3>
+              </div>
+              <div id="litPoemCard"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ─── بازی‌های کلندی ─── -->
+        <section id="gamesSection" class="games-section" aria-labelledby="gamesTitle">
+          <h2 id="gamesTitle" class="lit-title">بازی‌های کلندی</h2>
+          <div class="games-grid">
+            <button class="game-card" data-game="ludo">
+              <img src="img/games/ludocard.jpg" alt="" loading="lazy" width="300" height="170" />
+              <div class="game-card-body">
+                <h3>منچ چهارنفره</h3>
+                <p>شما + سه بازیکنِ هوش‌مصنوعی — تاس بیندازید، مهره‌ها را برانید و رقبا را بگیرید!</p>
+              </div>
+              <span class="game-play">شروع بازی</span>
+            </button>
+            <button class="game-card" data-game="snl">
+              <img src="img/games/snlcard.jpg" alt="" loading="lazy" width="300" height="170" />
+              <div class="game-card-body">
+                <h3>مار و پله</h3>
+                <p>شما در برابر کامپیوتر — از مارها فرار کنید، با پله‌ها اوج بگیرید و اول به ۱۰۰ برسید.</p>
+              </div>
+              <span class="game-play">شروع بازی</span>
+            </button>
           </div>
         </section>
       </section>
@@ -265,6 +298,20 @@
     <h3>—</h3>
     <input id="litListSearch" type="search" placeholder="جست‌وجو…" />
     <div id="litListItems" class="lit-list-items"></div>
+  </dialog>
+
+  <!-- ─── بازی‌ها ─── -->
+  <dialog id="gameDlg" class="game-dlg">
+    <div class="game-dlg-head">
+      <h3 id="gameTitle">—</h3>
+      <div class="game-dlg-actions">
+        <button id="gameRestart" class="ghost-btn">بازی از نو</button>
+        <button id="gameClose" class="icon-btn" title="بستن">✕</button>
+      </div>
+    </div>
+    <div id="gameStatus" class="game-status">—</div>
+    <div id="gameBoard" class="game-board"></div>
+    <div id="gameControls" class="game-controls"></div>
   </dialog>
 
   <script type="module" src="js/app.js"></script>

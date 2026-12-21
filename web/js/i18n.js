@@ -100,6 +100,8 @@ export const STRINGS = {
     litSrc: "منبع متن: گنجور",
     litClose: "بستن",
     litSearchHint: "جست‌وجو در فهرست…",
+    litPoems: "شعرِ امروز",
+    litAnotherPoem: "یک شعر دیگر",
   },
   en: {
     brandTag: "The precise Persian calendar",
@@ -199,6 +201,8 @@ export const STRINGS = {
     litSrc: "Text source: Ganjoor",
     litClose: "Close",
     litSearchHint: "Search the list…",
+    litPoems: "Today's poem",
+    litAnotherPoem: "Another poem",
   },
 };
 

@@ -4,6 +4,7 @@
 import init, { handle, core_version } from "../pkg/calendi_wasm.js";
 import { t, faDigits, enDigits, num } from "./i18n.js";
 import { initLiterature, updateLiteratureLang } from "./literature.js";
+import { initGames } from "./games.js";
 
 /* ─── ابزارها ─── */
 
@@ -145,6 +146,7 @@ async function boot() {
   renderAll();
   // بخش ادبیات: داستانِ روزِ شاهنامه و غزلِ روزِ حافظ
   initLiterature({ lang: state.lang, faDigits, todayJdn: state.todayJdn, t });
+  initGames();
   registerSW();
 }
 
@@ -230,6 +232,19 @@ function renderAll() {
   renderDayPanel();
   renderPrayer();
   renderQibla();
+  updateSeasonBand();
+}
+
+/* ─── نوار فصلی ─── */
+
+function updateSeasonBand() {
+  const img = $("seasonImg");
+  if (!img || !state.monthData) return;
+  const cell = (state.monthData.weeks && state.monthData.weeks[0] && state.monthData.weeks[0][0]) || state.today;
+  const m = cell && cell.jalali ? cell.jalali.m : state.m;
+  const season = m <= 3 ? "spring" : m <= 6 ? "summer" : m <= 9 ? "autumn" : "winter";
+  const next = `img/seasons/${season}.jpg`;
+  if (!img.src.endsWith(next)) img.src = next;
 }
 
 function renderMonth() {

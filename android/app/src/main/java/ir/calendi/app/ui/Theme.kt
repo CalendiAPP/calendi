@@ -15,52 +15,56 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import ir.calendi.app.R
 
-/** خانوادهٔ فونت وزیرمتن (باندل‌شده در res/font) */
-val Vazirmatn = FontFamily(
-    Font(R.font.vazirmatn_regular, FontWeight.Normal),
-    Font(R.font.vazirmatn_bold, FontWeight.Bold),
+/** پالت «کاشی و زعفران» — قلمِ متن: شبنم، قلمِ عنوان: لاله‌زار */
+val Shabnam = FontFamily(
+    Font(R.font.shabnam_regular, FontWeight.Normal),
+    Font(R.font.shabnam_medium, FontWeight.Medium),
+    Font(R.font.shabnam_bold, FontWeight.Bold),
 )
 
-/** پالت «شبِ اسطرلاب»: لاجورد تیره + فیروزه‌ای + مسی */
+val Lalezar = FontFamily(
+    Font(R.font.lalezar_regular, FontWeight.Normal),
+)
+
 private val DarkColors: ColorScheme = darkColorScheme(
-    primary = Color(0xFF38C8B6),
-    onPrimary = Color(0xFF062420),
-    secondary = Color(0xFFD9A54F),
-    onSecondary = Color(0xFF241A08),
-    background = Color(0xFF0D1520),
-    onBackground = Color(0xFFE9EFF6),
-    surface = Color(0xFF14202E),
-    onSurface = Color(0xFFE9EFF6),
-    surfaceVariant = Color(0xFF1A2938),
-    onSurfaceVariant = Color(0xFF9FB0C0),
-    error = Color(0xFFEF6A5E),
-    outline = Color(0xFF233244),
+    primary = Color(0xFFE2B04A),
+    onPrimary = Color(0xFF241A04),
+    secondary = Color(0xFF4FB8A8),
+    onSecondary = Color(0xFF062420),
+    background = Color(0xFF10131B),
+    onBackground = Color(0xFFECE7DB),
+    surface = Color(0xFF171B25),
+    onSurface = Color(0xFFECE7DB),
+    surfaceVariant = Color(0xFF1F2430),
+    onSurfaceVariant = Color(0xFFA39A86),
+    error = Color(0xFFE05C5C),
+    outline = Color(0xFF2A3040),
 )
 
 private val LightColors: ColorScheme = lightColorScheme(
-    primary = Color(0xFF0E9183),
-    onPrimary = Color(0xFFFFFFFF),
-    secondary = Color(0xFFA1722B),
-    onSecondary = Color(0xFFFFFFFF),
-    background = Color(0xFFF5F2EA),
-    onBackground = Color(0xFF1B2531),
-    surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF1B2531),
-    surfaceVariant = Color(0xFFF0EDE3),
-    onSurfaceVariant = Color(0xFF64707D),
-    error = Color(0xFFC4453A),
-    outline = Color(0xFFE0DCCC),
+    primary = Color(0xFFA5771F),
+    onPrimary = Color(0xFFFFFAF0),
+    secondary = Color(0xFF14776C),
+    onSecondary = Color(0xFFFFFAF0),
+    background = Color(0xFFF7F1E3),
+    onBackground = Color(0xFF2B2417),
+    surface = Color(0xFFFFFDF6),
+    onSurface = Color(0xFF2B2417),
+    surfaceVariant = Color(0xFFF1E9D4),
+    onSurfaceVariant = Color(0xFF7D7259),
+    error = Color(0xFFC0392F),
+    outline = Color(0xFFE4D9BC),
 )
 
 private val CalendiTypography = Typography(
-    headlineMedium = TextStyle(fontFamily = Vazirmatn, fontWeight = FontWeight.Bold, fontSize = 26.sp),
-    titleLarge = TextStyle(fontFamily = Vazirmatn, fontWeight = FontWeight.Bold, fontSize = 20.sp),
-    titleMedium = TextStyle(fontFamily = Vazirmatn, fontWeight = FontWeight.Medium, fontSize = 16.sp),
-    bodyLarge = TextStyle(fontFamily = Vazirmatn, fontSize = 16.sp),
-    bodyMedium = TextStyle(fontFamily = Vazirmatn, fontSize = 14.sp),
-    bodySmall = TextStyle(fontFamily = Vazirmatn, fontSize = 12.sp),
-    labelLarge = TextStyle(fontFamily = Vazirmatn, fontWeight = FontWeight.Medium, fontSize = 14.sp),
-    labelSmall = TextStyle(fontFamily = Vazirmatn, fontSize = 11.sp),
+    headlineMedium = TextStyle(fontFamily = Lalezar, fontWeight = FontWeight.Normal, fontSize = 28.sp),
+    titleLarge = TextStyle(fontFamily = Lalezar, fontWeight = FontWeight.Normal, fontSize = 22.sp),
+    titleMedium = TextStyle(fontFamily = Lalezar, fontWeight = FontWeight.Normal, fontSize = 18.sp),
+    bodyLarge = TextStyle(fontFamily = Shabnam, fontSize = 16.sp),
+    bodyMedium = TextStyle(fontFamily = Shabnam, fontSize = 14.sp),
+    bodySmall = TextStyle(fontFamily = Shabnam, fontSize = 12.sp),
+    labelLarge = TextStyle(fontFamily = Shabnam, fontWeight = FontWeight.Medium, fontSize = 14.sp),
+    labelSmall = TextStyle(fontFamily = Shabnam, fontSize = 11.sp),
 )
 
 @Composable
