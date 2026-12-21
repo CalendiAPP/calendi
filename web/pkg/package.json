@@ -1,0 +1,17 @@
+{
+  "name": "calendi-wasm",
+  "type": "module",
+  "description": "لایهٔ WASM تقویم کلندی برای وب",
+  "version": "0.1.0",
+  "license": "MIT",
+  "files": [
+    "calendi_wasm_bg.wasm",
+    "calendi_wasm.js",
+    "calendi_wasm.d.ts"
+  ],
+  "main": "calendi_wasm.js",
+  "types": "calendi_wasm.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}

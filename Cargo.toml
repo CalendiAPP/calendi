@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = ["crates/calendi-core", "crates/calendi-wasm", "crates/calendi-jni"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[profile.release]
+opt-level = "z"
+lto = true

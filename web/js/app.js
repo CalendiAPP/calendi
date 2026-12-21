@@ -1,0 +1,834 @@
+// ═══════════ کلندی — منطق اصلی برنامه (وب) ═══════════
+// تمام محاسبات توسط هستهٔ Rust (WASM) انجام می‌شود؛ این فایل فقط رابط کاربری است.
+
+import init, { handle, core_version } from "../pkg/calendi_wasm.js";
+import { t, faDigits, enDigits, num } from "./i18n.js";
+
+/* ─── ابزارها ─── */
+
+const $ = (id) => document.getElementById(id);
+
+function api(request) {
+  return JSON.parse(handle(JSON.stringify(request)));
+}
+
+function toast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(toast._tm);
+  toast._tm = setTimeout(() => (el.hidden = true), 2200);
+}
+
+function store(key, fallback) {
+  try {
+    const v = localStorage.getItem(`calendi.${key}`);
+    return v === null ? fallback : JSON.parse(v);
+  } catch {
+    return fallback;
+  }
+}
+function save(key, value) {
+  try {
+    localStorage.setItem(`calendi.${key}`, JSON.stringify(value));
+  } catch {}
+}
+
+/* ─── وضعیت برنامه ─── */
+
+const state = {
+  lang: store("lang", "fa"),
+  theme: store("theme", "auto"),
+  cal: store("cal", "jalali"),
+  y: 1405,
+  m: 1,
+  todayJdn: null,
+  today: null, // سلول «امروز»
+  selectedJdn: null,
+  hijriOffset: store("hijriOffset", 0),
+  convention: store("convention", "tehran"),
+  cityId: store("city", "tehran"),
+  gps: store("gps", null), // {lat,lng,tz}
+  cities: [],
+  monthData: null,
+};
+
+/* ─── قالب‌بندی بر اساس زبان ─── */
+
+function L(key, vars) {
+  return t(state.lang, key, vars);
+}
+
+function dayNumber(cell) {
+  const n = cell[state.cal === "greg" ? "greg" : state.cal === "hijri" ? "hijri" : "jalali"].d;
+  return state.lang === "fa" ? faDigits(n) : String(n);
+}
+
+function monthNames(cell) {
+  // نام ماه‌ها برای پنل روز
+  const j = cell.jalali, g = cell.greg, h = cell.hijri;
+  const jm = ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"][j.m - 1];
+  const gm = state.lang === "fa"
+    ? ["ژانویه","فوریه","مارس","آوریل","مه","ژوئن","ژوئیه","اوت","سپتامبر","اکتبر","نوامبر","دسامبر"][g.m - 1]
+    : ["January","February","March","April","May","June","July","August","September","October","November","December"][g.m - 1];
+  const hm = ["محرم","صفر","ربیع‌الاول","ربیع‌الثانی","جمادی‌الاول","جمادی‌الثانی","رجب","شعبان","رمضان","شوال","ذی‌القعده","ذی‌الحجه"][h.m - 1];
+  return { jm, gm, hm };
+}
+
+function fmtDates(cell) {
+  const { jm, gm, hm } = monthNames(cell);
+  const n = (x) => (state.lang === "fa" ? faDigits(x) : String(x));
+  return {
+    jalali: `${n(cell.jalali.d)} ${jm} ${n(cell.jalali.y)}`,
+    greg: `${n(cell.greg.d)} ${gm} ${n(cell.greg.y)}`,
+    hijri: `${n(cell.hijri.d)} ${hm} ${n(cell.hijri.y)}`,
+  };
+}
+
+function weekdayName(cell) {
+  const names =
+    state.lang === "fa"
+      ? ["شنبه","یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه"]
+      : ["Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday","Friday"];
+  return names[cell.weekday];
+}
+
+/* ─── بارگذاری و راه‌اندازی ─── */
+
+async function boot() {
+  try {
+    await init();
+  } catch (e) {
+    $("wasmError").hidden = false;
+    $("wasmError").textContent = L("wasmError");
+    console.error(e);
+    return;
+  }
+
+  applyTheme();
+  applyLang();
+
+  // شهرها
+  state.cities = api({ t: "cities" }).cities;
+  fillCitySelect();
+
+  // امروز (تاریخ محلی مرورگر)
+  const now = new Date();
+  state.today = api({ t: "convert", cal: "greg", y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() });
+  state.todayJdn = state.today.jdn;
+  state.selectedJdn = state.todayJdn;
+
+  // حالت اولیه از hash یا امروز
+  let initCell = state.today;
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
+  if (hash.get("d")) {
+    const jdn = parseInt(hash.get("d"), 10);
+    if (Number.isFinite(jdn)) {
+      initCell = api({ t: "day", jdn, today_jdn: state.todayJdn, hijri_offset: state.hijriOffset });
+      state.selectedJdn = jdn;
+    }
+  }
+  const key = state.cal === "greg" ? "greg" : state.cal === "hijri" ? "hijri" : "jalali";
+  state.y = initCell[key].y;
+  state.m = initCell[key].m;
+
+  bindEvents();
+
+  // پیش‌فرض‌های تبدیل تاریخ = امروز
+  $("convY").value = state.today.jalali.y;
+  $("convM").value = state.today.jalali.m;
+  $("convD").value = state.today.jalali.d;
+  $("diffA").value = `${state.today.jalali.y}/${String(state.today.jalali.m).padStart(2, "0")}/${String(state.today.jalali.d).padStart(2, "0")}`;
+  doConvert();
+
+  renderAll();
+  registerSW();
+}
+
+function registerSW() {
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+}
+
+/* ─── پوسته: زبان و تم ─── */
+
+function applyTheme() {
+  const resolved =
+    state.theme === "auto"
+      ? window.matchMedia("(prefers-color-scheme: light)").matches
+        ? "light"
+        : "dark"
+      : state.theme;
+  document.documentElement.dataset.theme = resolved;
+}
+window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", applyTheme);
+
+function applyLang() {
+  document.documentElement.lang = state.lang;
+  document.documentElement.dir = state.lang === "fa" ? "rtl" : "ltr";
+  $("langLabel").textContent = state.lang === "fa" ? "EN" : "فا";
+  $("brandTag").textContent = L("brandTag");
+  document.querySelector(".brand-text strong").textContent = state.lang === "fa" ? "کلندی" : "Calendi";
+  // زبانه‌ها و متن‌های ثابت
+  const tabs = { calendar: "tabCalendar", convert: "tabConvert", prayer: "tabPrayer", qibla: "tabQibla", search: "tabSearch" };
+  for (const [el, key] of Object.entries(tabs)) document.querySelector(`[data-tab="${el}"]`).textContent = L(key);
+  $("btnToday").textContent = L("today");
+  $("btnPrev").setAttribute("aria-label", L("prevMonth"));
+  $("btnNext").setAttribute("aria-label", L("nextMonth"));
+  document.querySelector('[data-cal="jalali"]').textContent = L("solar");
+  document.querySelector('[data-cal="greg"]').textContent = L("gregorian");
+  document.querySelector('[data-cal="hijri"]').textContent = L("lunar");
+  document.querySelector("#tab-convert h2").textContent = L("tabConvert");
+  document.querySelector(".conv-form label").textContent = L("fromCalendar");
+  $("convCal").options[0].textContent = L("jalaliDate");
+  $("convCal").options[1].textContent = L("gregDate");
+  $("convCal").options[2].textContent = L("hijriDate");
+  $("convY").previousElementSibling.textContent = L("year");
+  $("convM").previousElementSibling.textContent = L("month");
+  $("convD").previousElementSibling.textContent = L("day");
+  $("btnConvert").textContent = L("convertBtn");
+  document.querySelector("#tab-convert .card:nth-child(2) h2").textContent = L("distanceTitle");
+  $("diffA").previousElementSibling.textContent = L("dateA");
+  $("diffB").previousElementSibling.textContent = L("dateB");
+  $("diffA").placeholder = L("dateExample");
+  $("diffB").placeholder = L("dateExample");
+  $("btnDiff").textContent = L("convertBtn");
+  document.querySelector("#tab-prayer h2").textContent = L("prayerTitle");
+  document.querySelector("#tab-qibla h2").textContent = L("qiblaTitle");
+  document.querySelector("#tab-search h2").textContent = L("searchTitle");
+  $("searchInput").placeholder = L("searchPlaceholder");
+  $("btnGps").querySelector("span").textContent = L("myLocation");
+  $("notesTitle").textContent = L("myNotes");
+  $("noteInput").placeholder = L("notePlaceholder");
+  document.querySelector(".note-repeat span").textContent = L("yearly");
+  $("footerRepo").textContent = L("footerRepo");
+  $("footerCore").textContent = `کلندی · ${core_version()}`;
+  // تنظیمات
+  const dlg = $("settingsDlg");
+  dlg.querySelector("h2").textContent = L("settings");
+  const labels = ["setLang","setTheme","setCal","setOffset","setConvention"];
+  const keys = ["language","theme","primaryCal","hijriOffset","convention"];
+  labels.forEach((id, i) => (document.querySelector(`label[for="${id}"]`).textContent = L(keys[i])));
+  dlg.querySelector('option[value="auto"]').textContent = L("themeAuto");
+  dlg.querySelector('option[value="dark"]').textContent = L("themeDark");
+  dlg.querySelector('option[value="light"]').textContent = L("themeLight");
+  dlg.querySelector('option[value="jalali"]').textContent = L("jalaliDate");
+  dlg.querySelector('option[value="greg"]').textContent = L("gregDate");
+  dlg.querySelector('option[value="hijri"]').textContent = L("hijriDate");
+  dlg.querySelector(".setting-actions .ghost-btn").textContent = L("close");
+}
+
+/* ─── رندر تقویم ─── */
+
+function renderAll() {
+  renderMonth();
+  renderDayPanel();
+  renderPrayer();
+  renderQibla();
+}
+
+function renderMonth() {
+  const data = api({ t: "month", cal: state.cal, y: state.y, m: state.m, hijri_offset: state.hijriOffset, today_jdn: state.todayJdn });
+  if (data.error) {
+    state.y = state.cal === "greg" ? state.today.greg.y : state.cal === "hijri" ? state.today.hijri.y : state.today.jalali.y;
+    state.m = 1;
+    return renderMonth();
+  }
+  state.monthData = data;
+
+  // سربرگ ماه
+  const monthName = state.lang === "fa" ? data.monthNameFa : data.monthNameEn;
+  $("monthTitle").textContent = `${monthName} ${state.lang === "fa" ? data.yearLabel : num(state.lang, data.y)}`;
+  const meta = [];
+  const animal = state.lang === "fa" ? data.animalFa : data.animalEn;
+  meta.push(`<span>${L("animalYear", { v: animal })}</span>`);
+  const season = state.lang === "fa" ? data.seasonFa : data.seasonEn;
+  meta.push(`<span>${L("season", { v: season })}</span>`);
+  meta.push(`<b>${L("holidaysInMonth", { v: num(state.lang, data.holidaysCount) })}</b>`);
+  const leap = state.lang === "fa" ? (data.leap[state.cal === "greg" ? "greg" : state.cal === "hijri" ? "hijri" : "jalali"] ? "کبیسه" : "غیر کبیسه") : (data.leap[state.cal] ? "leap year" : "common year");
+  meta.push(`<span>${leap}</span>`);
+  $("monthMeta").innerHTML = meta.join("");
+
+  // شبکه
+  const cal = $("calendar");
+  cal.innerHTML = "";
+  const oneNotes = store("notes", {});
+  const yrNotes = store("notesYearly", {});
+  const wdRow = document.createElement("div");
+  wdRow.className = "cal-weekdays";
+  const wdNames = state.lang === "fa" ? ["ش","ی","د","س","چ","پ","ج"] : ["Sa","Su","Mo","Tu","We","Th","Fr"];
+  wdNames.forEach((w, i) => {
+    const el = document.createElement("div");
+    el.className = "cal-wd" + (i === 6 ? " fri" : "");
+    el.textContent = w;
+    wdRow.appendChild(el);
+  });
+  cal.appendChild(wdRow);
+
+  for (const week of data.weeks) {
+    const row = document.createElement("div");
+    row.className = "cal-week";
+    for (const cell of week) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "day" + (cell.other ? " other" : "") + (cell.friday ? " fri" : "") + (cell.holiday ? " holiday" : "") + (cell.today ? " today" : "") + (cell.jdn === state.selectedJdn ? " selected" : "");
+      btn.dataset.jdn = cell.jdn;
+      const main = document.createElement("span");
+      main.className = "d-main";
+      main.textContent = dayNumber(cell);
+      btn.appendChild(main);
+      // زیرنویس: روز دو تقویم دیگر
+      const sub = document.createElement("span");
+      sub.className = "d-sub";
+      const others =
+        state.cal === "jalali"
+          ? [cell.hijri.d, cell.greg.d]
+          : state.cal === "greg"
+            ? [cell.jalali.d, cell.hijri.d]
+            : [cell.jalali.d, cell.greg.d];
+      sub.textContent = others.map((x) => (state.lang === "fa" ? faDigits(x) : x)).join(" · ");
+      btn.appendChild(sub);
+      if (cell.occ.length && !cell.other) btn.title = cell.occ.map((o) => (state.lang === "fa" ? o.fa : o.en)).join("، ");
+      if (oneNotes[cell.jdn] || yrNotes[`${cell.jalali.m}-${cell.jalali.d}`]) btn.classList.add("has-note");
+      row.appendChild(btn);
+    }
+    cal.appendChild(row);
+  }
+}
+
+/* ─── پنل روز ─── */
+
+function renderDayPanel() {
+  const cell = api({ t: "day", jdn: state.selectedJdn, hijri_offset: state.hijriOffset, today_jdn: state.todayJdn });
+  state.dayCell = cell;
+  $("dayTitle").textContent = state.lang === "fa" ? cell.titleFa : cell.titleEn;
+  $("daySub").textContent = `${weekdayName(cell)} · ${L("jdn")}: ${num(state.lang, cell.jdn)}`;
+
+  const f = fmtDates(cell);
+  const rows = [
+    ["jalaliDate", f.jalali, state.cal === "jalali"],
+    ["gregDate", f.greg, state.cal === "greg"],
+    ["hijriDate", cell.hijriFa && state.lang === "fa" ? cell.hijriFa : f.hijri, state.cal === "hijri"],
+  ];
+  $("dayDates").innerHTML = rows
+    .map(
+      ([key, val, primary]) =>
+        `<div class="date-row${primary ? " primary-row" : ""}"><span class="dt-label">${L(key)}</span><span class="dt-val">${val}</span></div>`
+    )
+    .join("");
+
+  // مناسبت‌ها
+  if (cell.occ.length) {
+    $("dayOcc").innerHTML = cell.occ
+      .map((o) => `<div class="occ-chip k-${o.kind}"><span>${state.lang === "fa" ? o.fa : o.en}${o.computed ? " ✦" : ""}</span></div>`)
+      .join("");
+  } else {
+    $("dayOcc").innerHTML = `<div class="empty-note">${L("noData")}</div>`;
+  }
+
+  // فراداده
+  const chips = [
+    L("animalYear", { v: state.lang === "fa" ? cell.animalFa : cell.animalEn }),
+    L("season", { v: state.lang === "fa" ? cell.seasonFa : cell.seasonEn }),
+  ];
+  $("dayMeta").innerHTML = chips.map((c) => `<span class="meta-chip">${c}</span>`).join("");
+
+  renderNotes(cell);
+}
+
+/* ─── یادداشت‌های شخصی ─── */
+
+function notesFor(cell) {
+  const notes = store("notes", {});
+  const one = notes[String(cell.jdn)] || [];
+  const yearly = store("notesYearly", {});
+  const yk = `${cell.jalali.m}-${cell.jalali.d}`;
+  const yr = yearly[yk] || [];
+  return [
+    ...one.map((n) => ({ ...n, jdn: cell.jdn, key: String(cell.jdn), yearly: false })),
+    ...yr.map((n) => ({ ...n, jdn: cell.jdn, key: yk, yearly: true })),
+  ];
+}
+
+function renderNotes(cell) {
+  const list = $("noteList");
+  const notes = notesFor(cell);
+  if (!notes.length) {
+    list.innerHTML = `<li class="empty-note" style="background:none;border:none">${L("noNotes")}</li>`;
+    return;
+  }
+  list.innerHTML = "";
+  for (const n of notes) {
+    const li = document.createElement("li");
+    li.innerHTML = `<span>${escapeHtml(n.text)}${n.yearly ? ` <span class="meta-chip">${L("yearly")}</span>` : ""}</span>`;
+    const del = document.createElement("button");
+    del.className = "note-del";
+    del.textContent = "×";
+    del.addEventListener("click", () => {
+      const storeKey = n.yearly ? "notesYearly" : "notes";
+      const m = store(storeKey, {});
+      delete m[n.key];
+      save(storeKey, m);
+      renderMonth();
+      renderDayPanel();
+    });
+    li.appendChild(del);
+    list.appendChild(li);
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
+/* ─── ناوبری ─── */
+
+function shiftMonth(delta) {
+  let m = state.m + delta;
+  let y = state.y;
+  if (m > 12) { m = 1; y += 1; }
+  if (m < 1) { m = 12; y -= 1; }
+  state.y = y;
+  state.m = m;
+  renderMonth();
+}
+
+function selectJdn(jdn, { navigate = true } = {}) {
+  state.selectedJdn = jdn;
+  if (navigate) {
+    // اگر روز انتخابی در ماه جاری نیست، ماه را جابه‌جا کن
+    const cell = api({ t: "day", jdn, hijri_offset: state.hijriOffset, today_jdn: state.todayJdn });
+    const key = state.cal === "greg" ? "greg" : state.cal === "hijri" ? "hijri" : "jalali";
+    if (cell[key].y !== state.y || cell[key].m !== state.m) {
+      state.y = cell[key].y;
+      state.m = cell[key].m;
+      renderMonth();
+    }
+  }
+  renderMonth();
+  renderDayPanel();
+  history.replaceState(null, "", `#d=${jdn}`);
+}
+
+function goToday() {
+  selectJdn(state.todayJdn);
+}
+
+/* ─── تبدیل تاریخ ─── */
+
+function doConvert() {
+  const y = parseInt(enDigits($("convY").value), 10);
+  const m = parseInt(enDigits($("convM").value), 10);
+  const d = parseInt(enDigits($("convD").value), 10);
+  const cal = $("convCal").value;
+  const res = api({ t: "convert", cal, y, m, d, hijri_offset: state.hijriOffset, today_jdn: state.todayJdn });
+  const box = $("convResult");
+  if (res.error) {
+    box.innerHTML = `<div class="result-box"><span class="err">${L("invalidDate")}</span></div>`;
+    return;
+  }
+  const f = fmtDates(res);
+  const nextHoliday = res.occ.filter((o) => o.kind === "official");
+  box.innerHTML = `
+    <div class="result-box"><span>${L("jalaliDate")}</span><b>${f.jalali}</b></div>
+    <div class="result-box"><span>${L("gregDate")}</span><b>${f.greg}</b></div>
+    <div class="result-box"><span>${L("hijriDate")}</span><b>${f.hijri}</b></div>
+    <div class="result-box"><span>${L("weekday")}</span><b>${weekdayName(res)}</b></div>
+    <div class="result-box"><span>${L("jdn")}</span><b>${num(state.lang, res.jdn)}</b></div>
+    ${nextHoliday.length ? `<div class="result-box"><span>${L("official")}</span><b>${state.lang === "fa" ? nextHoliday[0].fa : nextHoliday[0].en}</b></div>` : ""}
+  `;
+}
+
+function parseJalali(text) {
+  const parts = enDigits(text).split(/[/\-.]/).map((x) => parseInt(x, 10));
+  if (parts.length !== 3 || parts.some((x) => !Number.isFinite(x))) return null;
+  return { y: parts[0], m: parts[1], d: parts[2] };
+}
+
+function doDiff() {
+  const a = parseJalali($("diffA").value);
+  const b = parseJalali($("diffB").value);
+  const box = $("diffResult");
+  if (!a || !b) {
+    box.innerHTML = `<div class="result-box"><span class="err">${L("invalidDate")}</span></div>`;
+    return;
+  }
+  const ra = api({ t: "convert", cal: "jalali", y: a.y, m: a.m, d: a.d });
+  const rb = api({ t: "convert", cal: "jalali", y: b.y, m: b.m, d: b.d });
+  if (ra.error || rb.error) {
+    box.innerHTML = `<div class="result-box"><span class="err">${L("invalidDate")}</span></div>`;
+    return;
+  }
+  const days = Math.abs(ra.jdn - rb.jdn);
+  if (days === 0) {
+    box.innerHTML = `<div class="result-box"><span>${L("sameDay")}</span></div>`;
+    return;
+  }
+  box.innerHTML = `<div class="result-box">${L("diffResult", {
+    days: num(state.lang, days),
+    weeks: num(state.lang, (days / 7).toFixed(1)),
+    months: num(state.lang, (days / 30.44).toFixed(1)),
+  })}</div>`;
+}
+
+/* ─── اوقات شرعی ─── */
+
+function currentLocation() {
+  if (state.gps) return state.gps;
+  const city = state.cities.find((c) => c.id === state.cityId) || state.cities[0];
+  return { lat: city.lat, lng: city.lng, tz: city.tz };
+}
+
+function fillCitySelect() {
+  const sel = $("prayerCity");
+  sel.innerHTML = "";
+  for (const c of state.cities) {
+    const opt = document.createElement("option");
+    opt.value = c.id;
+    opt.textContent = state.lang === "fa" ? c.fa : c.en;
+    if (c.id === state.cityId) opt.selected = true;
+    sel.appendChild(opt);
+  }
+}
+
+function renderPrayer() {
+  const loc = currentLocation();
+  const res = api({ t: "prayer", jdn: state.todayJdn, lat: loc.lat, lng: loc.lng, tz: loc.tz, convention: state.convention });
+  const items = [
+    ["fajr", "fajr"], ["sunrise", "sunrise"], ["dhuhr", "dhuhr"], ["asr", "asr"],
+    ["sunset", "sunset"], ["maghrib", "maghrib"], ["isha", "isha"], ["midnight", "midnight"],
+  ];
+  const now = new Date();
+  const nowH = now.getHours() + now.getMinutes() / 60;
+  let nextKey = null;
+  for (const [k] of items) {
+    if (Number.isFinite(res[k]) && res[k] > nowH) { nextKey = k; break; }
+  }
+  $("prayerTable").innerHTML = items
+    .map(([k, key]) => {
+      const fmt = res[`${k}Fmt`];
+      const shown = state.lang === "fa" ? faDigits(fmt) : fmt;
+      return `<div class="pt-cell${k === nextKey ? " next" : ""}"><span class="pt-name">${L(key)}${k === nextKey ? " · " + L("nextPrayer") : ""}</span><span class="pt-time">${shown}</span></div>`;
+    })
+    .join("");
+  $("prayerNote").textContent = L("prayerNote", { conv: state.convention });
+}
+
+/* ─── قبله ─── */
+
+function renderQibla() {
+  const loc = currentLocation();
+  const res = api({ t: "qibla", lat: loc.lat, lng: loc.lng });
+  const bearing = res.bearing;
+  drawQiblaDial(bearing);
+  $("qiblaInfo").innerHTML = `
+    <span>${L("qiblaBearing", { v: num(state.lang, Math.round(bearing)) })}</span>
+    <span>${L("qiblaDistance", { v: num(state.lang, Math.round(res.distanceKm)) })}</span>
+  `;
+}
+
+function drawQiblaDial(bearing) {
+  const svg = $("qiblaDial");
+  const c = 130, r = 110;
+  const marks = [];
+  for (let i = 0; i < 72; i++) {
+    const a = (i * 5 - 90) * (Math.PI / 180);
+    const long = i % 18 === 0 ? 16 : i % 2 === 0 ? 9 : 5;
+    marks.push(
+      `<line x1="${c + Math.cos(a) * r}" y1="${c + Math.sin(a) * r}" x2="${c + Math.cos(a) * (r - long)}" y2="${c + Math.sin(a) * (r - long)}" stroke="currentColor" stroke-width="${i % 18 === 0 ? 2.4 : 1}" opacity="${i % 2 === 0 ? 0.9 : 0.35}" />`
+    );
+  }
+  const rad = (bearing - 90) * (Math.PI / 180);
+  const kx = c + Math.cos(rad) * (r - 26);
+  const ky = c + Math.sin(rad) * (r - 26);
+  const labels = []; // برچسب‌های جهت در SVG زیر رندر می‌شوند
+  const N = state.lang === "fa" ? "ش" : "N";
+  const E = state.lang === "fa" ? "خ" : "E";
+  const S = state.lang === "fa" ? "ج" : "S";
+  const W = state.lang === "fa" ? "غ" : "W";
+  svg.innerHTML = `
+    <g id="dialGroup" style="transform-origin: 130px 130px">
+      <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="var(--line)" stroke-width="2" />
+      ${marks.join("")}
+      <text x="${c}" y="${c - r + 30}" text-anchor="middle" fill="var(--holiday)" font-weight="700" font-size="15">${N}</text>
+      <text x="${c + r - 26}" y="${c + 5}" text-anchor="middle" fill="var(--muted)" font-size="12">${E}</text>
+      <text x="${c}" y="${c + r - 20}" text-anchor="middle" fill="var(--muted)" font-size="12">${S}</text>
+      <text x="${c - r + 26}" y="${c + 5}" text-anchor="middle" fill="var(--muted)" font-size="12">${W}</text>
+      <line x1="${c}" y1="${c}" x2="${kx}" y2="${ky}" stroke="var(--primary)" stroke-width="4" stroke-linecap="round" />
+      <circle cx="${c}" cy="${c}" r="5" fill="var(--accent)" />
+      <rect x="${kx - 7}" y="${ky - 7}" width="14" height="14" rx="3" fill="var(--accent)" stroke="var(--surface)" stroke-width="2" transform="rotate(${bearing} ${kx} ${ky})" />
+    </g>
+    <text x="${c}" y="${c + r + 22}" text-anchor="middle" fill="var(--muted)" font-size="11">${num(state.lang, Math.round(bearing))}°</text>
+  `;
+  svg.dataset.bearing = bearing;
+}
+
+// چرخش صفحه با قطب‌نمای دستگاه (در صورت پشتیبانی)
+window.addEventListener("deviceorientationabsolute", (e) => {
+  if (e.alpha === null) return;
+  rotateDial(e.alpha);
+});
+window.addEventListener("deviceorientation", (e) => {
+  if (e.alpha === null || e.webkitCompassHeading !== undefined) return;
+  rotateDial(e.alpha);
+});
+window.addEventListener("compassneedscalibration", () => toast(L("qiblaNote")));
+
+function rotateDial(alpha) {
+  const g = document.querySelector("#dialGroup");
+  const svg = $("qiblaDial");
+  if (!g || !svg || !svg.dataset.bearing) return;
+  const heading = 360 - alpha;
+  g.style.transform = `rotate(${-heading}deg)`;
+}
+
+/* ─── جست‌وجو ─── */
+
+let searchTimer = null;
+function doSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    const q = $("searchInput").value.trim();
+    const res = api({ t: "search", q });
+    const ul = $("searchResults");
+    ul.innerHTML = "";
+    if (!q) return;
+    if (!res.results.length) {
+      ul.innerHTML = `<li class="empty-note" style="list-style:none;padding:8px 4px">${L("noResults")}</li>`;
+      return;
+    }
+    for (const r of res.results) {
+      const li = document.createElement("li");
+      const btn = document.createElement("button");
+      const monthsFa = {
+        solar: ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"],
+        lunar: ["محرم","صفر","ربیع‌الاول","ربیع‌الثانی","جمادی‌الاول","جمادی‌الثانی","رجب","شعبان","رمضان","شوال","ذی‌القعده","ذی‌الحجه"],
+        greg: ["ژانویه","فوریه","مارس","آوریل","مه","ژوئن","ژوئیه","اوت","سپتامبر","اکتبر","نوامبر","دسامبر"],
+      };
+      const month = monthsFa[r.cal][r.month - 1];
+      const dateChip = state.lang === "fa" ? `${faDigits(r.day)} ${month}` : `${month} ${r.day}`;
+      btn.innerHTML = `<span>${state.lang === "fa" ? r.fa : r.en}${r.holiday ? " — " + L("official") : ""}</span><span class="sr-date">${dateChip}</span>`;
+      btn.addEventListener("click", () => jumpToOccasion(r));
+      li.appendChild(btn);
+      ul.appendChild(li);
+    }
+  }, 220);
+}
+
+function jumpToOccasion(r) {
+  const today = state.today;
+  const y = r.cal === "solar" ? today.jalali.y : r.cal === "lunar" ? today.hijri.y : today.greg.y;
+  const cal = r.cal === "solar" ? "jalali" : r.cal === "lunar" ? "hijri" : "greg";
+  const res = api({ t: "convert", cal, y, m: r.month, d: r.day, hijri_offset: state.hijriOffset });
+  if (res.jdn) {
+    switchTab("calendar");
+    selectJdn(res.jdn);
+    // اگر مناسبت قمری امسال گذشته، سال بعد را نشان بده
+    if (res.jdn < state.todayJdn - 300 && r.cal === "lunar") {
+      const res2 = api({ t: "convert", cal: "hijri", y: y + 1, m: r.month, d: r.day, hijri_offset: state.hijriOffset });
+      if (!res2.error) selectJdn(res2.jdn);
+    }
+  }
+}
+
+/* ─── زبانه‌ها و رویدادها ─── */
+
+function switchTab(name) {
+  document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${name}`));
+}
+
+function bindEvents() {
+  // زبانه‌ها
+  $("tabs").addEventListener("click", (e) => {
+    const btn = e.target.closest(".tab");
+    if (btn) switchTab(btn.dataset.tab);
+  });
+
+  // ناوبری ماه
+  $("btnPrev").addEventListener("click", () => shiftMonth(-1));
+  $("btnNext").addEventListener("click", () => shiftMonth(1));
+  $("btnToday").addEventListener("click", goToday);
+
+  // انتخاب روز
+  $("calendar").addEventListener("click", (e) => {
+    const day = e.target.closest(".day");
+    if (day) selectJdn(parseInt(day.dataset.jdn, 10), { navigate: false });
+  });
+
+  // صفحه‌کلید
+  document.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA") return;
+    if (!$("tab-calendar").classList.contains("active")) return;
+    if (e.key === "ArrowRight") shiftMonth(state.lang === "fa" ? 1 : -1);
+    if (e.key === "ArrowLeft") shiftMonth(state.lang === "fa" ? -1 : 1);
+    if (e.key === "t" || e.key === "T") goToday();
+  });
+
+  // لمس: کشیدن برای تغییر ماه
+  let touchX = null;
+  $("calendar").addEventListener("touchstart", (e) => (touchX = e.touches[0].clientX), { passive: true });
+  $("calendar").addEventListener("touchend", (e) => {
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 60) {
+      const rtl = state.lang === "fa";
+      const forward = rtl ? dx < 0 : dx > 0;
+      shiftMonth(forward ? 1 : -1);
+    }
+    touchX = null;
+  }, { passive: true });
+
+  // تغییر تقویم اصلی
+  $("calSwitch").addEventListener("click", (e) => {
+    const chip = e.target.closest(".cal-chip");
+    if (!chip) return;
+    state.cal = chip.dataset.cal;
+    save("cal", state.cal);
+    document.querySelectorAll(".cal-chip").forEach((c) => c.classList.toggle("active", c === chip));
+    const key = state.cal === "greg" ? "greg" : state.cal === "hijri" ? "hijri" : "jalali";
+    const cell = state.dayCell || state.today;
+    state.y = cell[key].y;
+    state.m = cell[key].m;
+    renderMonth();
+    renderDayPanel();
+  });
+
+  // اشتراک‌گذاری
+  $("btnShare").addEventListener("click", async () => {
+    const url = `${location.origin}${location.pathname}#d=${state.selectedJdn}`;
+    const cell = state.dayCell;
+    const text = state.lang === "fa" ? cell.titleFa : cell.titleEn;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Calendi", text, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        toast(L("shareCopied"));
+      }
+    } catch {
+      try {
+        await navigator.clipboard.writeText(`${text}\n${url}`);
+        toast(L("shareTextCopied"));
+      } catch {}
+    }
+  });
+
+  // تبدیل
+  $("btnConvert").addEventListener("click", doConvert);
+  $("convCal").addEventListener("change", () => {
+    const cell = state.dayCell || state.today;
+    const key = $("convCal").value === "greg" ? "greg" : $("convCal").value === "hijri" ? "hijri" : "jalali";
+    $("convY").value = cell[key].y;
+    $("convM").value = cell[key].m;
+    $("convD").value = cell[key].d;
+    doConvert();
+  });
+  $("btnDiff").addEventListener("click", doDiff);
+  ["convY", "convM", "convD"].forEach((id) => $(id).addEventListener("keydown", (e) => e.key === "Enter" && doConvert()));
+
+  // اوقات شرعی
+  $("prayerCity").addEventListener("change", (e) => {
+    state.cityId = e.target.value;
+    state.gps = null;
+    save("city", state.cityId);
+    save("gps", null);
+    renderPrayer();
+    renderQibla();
+  });
+  $("btnGps").addEventListener("click", () => {
+    if (!navigator.geolocation) return toast(L("geolocationError"));
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        state.gps = {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          tz: -new Date().getTimezoneOffset() / 60,
+        };
+        save("gps", state.gps);
+        renderPrayer();
+        renderQibla();
+        toast("GPS ✓");
+      },
+      () => toast(L("geolocationError"))
+    );
+  });
+
+  // جست‌وجو
+  $("searchInput").addEventListener("input", doSearch);
+
+  // زبان و تم
+  $("btnLang").addEventListener("click", () => {
+    state.lang = state.lang === "fa" ? "en" : "fa";
+    save("lang", state.lang);
+    applyLang();
+    fillCitySelect();
+    renderAll();
+  });
+  $("btnTheme").addEventListener("click", () => {
+    const cur = document.documentElement.dataset.theme;
+    state.theme = cur === "dark" ? "light" : "dark";
+    save("theme", state.theme);
+    applyTheme();
+  });
+
+  // تنظیمات
+  $("btnSettings").addEventListener("click", () => {
+    $("setLang").value = state.lang;
+    $("setTheme").value = state.theme;
+    $("setCal").value = state.cal;
+    $("setOffset").value = String(state.hijriOffset);
+    $("setConvention").value = state.convention;
+    $("settingsDlg").showModal();
+  });
+  $("settingsDlg").addEventListener("close", () => {
+    const lang = $("setLang").value;
+    const theme = $("setTheme").value;
+    const cal = $("setCal").value;
+    const offset = parseInt($("setOffset").value, 10);
+    const conv = $("setConvention").value;
+    const changed = lang !== state.lang || cal !== state.cal || offset !== state.hijriOffset;
+    state.lang = lang; state.theme = theme; state.cal = cal; state.hijriOffset = offset; state.convention = conv;
+    save("lang", lang); save("theme", theme); save("cal", cal);
+    save("hijriOffset", offset); save("convention", conv);
+    applyTheme();
+    applyLang();
+    fillCitySelect();
+    document.querySelectorAll(".cal-chip").forEach((c) => c.classList.toggle("active", c.dataset.cal === state.cal));
+    if (changed) {
+      const key = cal === "greg" ? "greg" : cal === "hijri" ? "hijri" : "jalali";
+      const cell = state.dayCell || state.today;
+      state.y = cell[key].y;
+      state.m = cell[key].m;
+    }
+    renderAll();
+  });
+
+  // یادداشت
+  $("noteForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = $("noteInput").value.trim();
+    if (!text) return;
+    const cell = state.dayCell;
+    const yearly = $("noteRepeat").checked;
+    const storeKey = yearly ? "notesYearly" : "notes";
+    const key = yearly ? `${cell.jalali.m}-${cell.jalali.d}` : String(cell.jdn);
+    const map = store(storeKey, {});
+    (map[key] = map[key] || []).push({ text });
+    save(storeKey, map);
+    $("noteInput").value = "";
+    $("noteRepeat").checked = false;
+    renderMonth();
+    renderDayPanel();
+  });
+
+  // hash
+  window.addEventListener("hashchange", () => {
+    const h = new URLSearchParams(location.hash.replace(/^#/, ""));
+    const jdn = parseInt(h.get("d"), 10);
+    if (Number.isFinite(jdn) && jdn !== state.selectedJdn) selectJdn(jdn);
+  });
+}
+
+boot();

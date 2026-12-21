@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">کلندی</string>
+    <string name="tab_calendar">تقویم</string>
+    <string name="tab_convert">تبدیل</string>
+    <string name="tab_prayer">اوقات شرعی</string>
+    <string name="tab_qibla">قبله</string>
+    <string name="tab_settings">تنظیمات</string>
+    <string name="today">امروز</string>
+    <string name="solar">شمسی</string>
+    <string name="gregorian">میلادی</string>
+    <string name="lunar">قمری</string>
+    <string name="official_holiday">تعطیل رسمی</string>
+    <string name="jalali_date">هجری شمسی</string>
+    <string name="greg_date">میلادی</string>
+    <string name="hijri_date">هجری قمری</string>
+    <string name="weekday">روز هفته</string>
+    <string name="convert">تبدیل</string>
+    <string name="year">سال</string>
+    <string name="month">ماه</string>
+    <string name="day">روز</string>
+    <string name="invalid_date">تاریخ نامعتبر است</string>
+    <string name="fajr">اذان صبح</string>
+    <string name="sunrise">طلوع آفتاب</string>
+    <string name="dhuhr">اذان ظهر</string>
+    <string name="asr">عصر</string>
+    <string name="sunset">غروب آفتاب</string>
+    <string name="maghrib">اذان مغرب</string>
+    <string name="isha">اذان عشا</string>
+    <string name="midnight">نیمه‌شب شرعی</string>
+    <string name="my_location">موقعیت من</string>
+    <string name="language">زبان</string>
+    <string name="theme">حالت نمایش</string>
+    <string name="primary_calendar">تقویم اصلی</string>
+    <string name="hijri_adjustment">تنظیم تقویم قمری</string>
+    <string name="convention">قرارداد اوقات شرعی</string>
+    <string name="qibla_bearing">زاویهٔ قبله</string>
+    <string name="qibla_distance">فاصله تا کعبه</string>
+    <string name="gps_permission_needed">برای موقعیت دقیق، اجازهٔ مکان را بدهید</string>
+</resources>

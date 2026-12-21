@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="کلندی — تقویم فارسی دقیق: هجری شمسی، میلادی و هجری قمری با مناسبت‌ها، اوقات شرعی و قبله‌نما" />
+  <meta name="theme-color" content="#0d1520" />
+  <meta name="color-scheme" content="dark light" />
+  <title>کلندی | تقویم فارسی</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="21" class="mark-ring" />
+          <circle cx="24" cy="24" r="3.4" class="mark-sun" />
+          <g class="mark-rays">
+            <line x1="24" y1="3" x2="24" y2="9" />
+            <line x1="24" y1="39" x2="24" y2="45" />
+            <line x1="3" y1="24" x2="9" y2="24" />
+            <line x1="39" y1="24" x2="45" y2="24" />
+            <line x1="9.2" y1="9.2" x2="13.4" y2="13.4" />
+            <line x1="34.6" y1="34.6" x2="38.8" y2="38.8" />
+            <line x1="38.8" y1="9.2" x2="34.6" y2="13.4" />
+            <line x1="13.4" y1="34.6" x2="9.2" y2="38.8" />
+          </g>
+        </svg>
+        <div class="brand-text">
+          <strong>کلندی</strong>
+          <span id="brandTag">تقویمِ فارسیِ دقیق</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnLang" class="icon-btn" title="Language / زبان"><span id="langLabel">EN</span></button>
+        <button id="btnTheme" class="icon-btn" title="حالت نمایش">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M12 4V2m0 20v-2m8-8h2M2 12h2m13.66-5.66l1.41-1.41M4.93 19.07l1.41-1.41m0-11.32L4.93 4.93m14.14 14.14l-1.41-1.41" /><circle cx="12" cy="12" r="4" class="ico-fill" /></svg>
+        </button>
+        <button id="btnSettings" class="icon-btn" title="تنظیمات">
+          <svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="3" class="ico-fill" /><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33h.08a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51h.08a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82v.08a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <nav class="tabs" id="tabs">
+      <button data-tab="calendar" class="tab active">تقویم</button>
+      <button data-tab="convert" class="tab">تبدیل تاریخ</button>
+      <button data-tab="prayer" class="tab">اوقات شرعی</button>
+      <button data-tab="qibla" class="tab">قبله</button>
+      <button data-tab="search" class="tab">جست‌وجو</button>
+    </nav>
+
+    <main class="main">
+      <!-- ─── تقویم ─── -->
+      <section id="tab-calendar" class="panel active">
+        <div class="month-toolbar">
+          <button id="btnPrev" class="icon-btn" aria-label="ماه قبل">
+            <svg viewBox="0 0 24 24" class="ico chev rtl-flip"><path d="M9 18l6-6-6-6" /></svg>
+          </button>
+          <div class="month-title">
+            <h1 id="monthTitle">—</h1>
+            <div id="monthMeta" class="month-meta">—</div>
+          </div>
+          <button id="btnNext" class="icon-btn" aria-label="ماه بعد">
+            <svg viewBox="0 0 24 24" class="ico chev rtl-flip"><path d="M15 18l-6-6 6-6" /></svg>
+          </button>
+          <button id="btnToday" class="today-btn">امروز</button>
+        </div>
+
+        <div class="cal-switch" id="calSwitch">
+          <button data-cal="jalali" class="cal-chip active">شمسی</button>
+          <button data-cal="greg" class="cal-chip">میلادی</button>
+          <button data-cal="hijri" class="cal-chip">قمری</button>
+        </div>
+
+        <div class="calendar" id="calendar" role="grid"></div>
+
+        <aside class="day-panel" id="dayPanel">
+          <header class="day-panel-head">
+            <div>
+              <h2 id="dayTitle">—</h2>
+              <div id="daySub" class="day-sub">—</div>
+            </div>
+            <button id="btnShare" class="icon-btn" title="اشتراک‌گذاری">
+              <svg viewBox="0 0 24 24" class="ico"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" /></svg>
+            </button>
+          </header>
+          <div id="dayDates" class="day-dates"></div>
+          <div id="dayOcc" class="day-occ"></div>
+          <div id="dayMeta" class="day-meta"></div>
+          <div class="day-notes">
+            <h3 id="notesTitle">یادداشت‌های من</h3>
+            <form id="noteForm" class="note-form">
+              <input id="noteInput" type="text" maxlength="80" placeholder="یادداشت یا رویداد این روز… (Enter)" />
+              <label class="note-repeat"><input type="checkbox" id="noteRepeat" /><span>هر سال</span></label>
+            </form>
+            <ul id="noteList" class="note-list"></ul>
+          </div>
+        </aside>
+      </section>
+
+      <!-- ─── تبدیل ─── -->
+      <section id="tab-convert" class="panel">
+        <div class="card">
+          <h2>تبدیل تاریخ</h2>
+          <div class="conv-form">
+            <div class="field">
+              <label>تقویم مبدأ</label>
+              <select id="convCal">
+                <option value="jalali" selected>هجری شمسی</option>
+                <option value="greg">میلادی</option>
+                <option value="hijri">هجری قمری</option>
+              </select>
+            </div>
+            <div class="field"><label>سال</label><input id="convY" type="number" inputmode="numeric" /></div>
+            <div class="field"><label>ماه</label><input id="convM" type="number" min="1" max="12" /></div>
+            <div class="field"><label>روز</label><input id="convD" type="number" min="1" max="31" /></div>
+            <button id="btnConvert" class="primary-btn">تبدیل</button>
+          </div>
+          <div id="convResult" class="conv-result"></div>
+        </div>
+
+        <div class="card">
+          <h2>فاصلهٔ دو تاریخ</h2>
+          <div class="diff-form">
+            <div class="field"><label>از (شمسی)</label><input id="diffA" type="text" placeholder="۱۴۰۵/۰۹/۳۰" /></div>
+            <div class="field"><label>تا (شمسی)</label><input id="diffB" type="text" placeholder="۱۴۰۶/۰۱/۰۱" /></div>
+            <button id="btnDiff" class="primary-btn">محاسبه</button>
+          </div>
+          <div id="diffResult" class="conv-result"></div>
+        </div>
+      </section>
+
+      <!-- ─── اوقات شرعی ─── -->
+      <section id="tab-prayer" class="panel">
+        <div class="card">
+          <div class="prayer-head">
+            <h2>اوقات شرعی</h2>
+            <div class="prayer-loc">
+              <select id="prayerCity"></select>
+              <button id="btnGps" class="ghost-btn" title="استفاده از موقعیت من">
+                <svg viewBox="0 0 24 24" class="ico"><path d="M12 2a7 7 0 00-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 00-7-7z" /><circle cx="12" cy="9" r="2.5" class="ico-fill" /></svg>
+                <span>موقعیت من</span>
+              </button>
+            </div>
+          </div>
+          <div id="prayerTable" class="prayer-table"></div>
+          <div class="prayer-note" id="prayerNote">قرارداد محاسبه: دانشگاه تهران (فجر ۱۷.۷°، مغرب ۴.۵°، نیمه‌شب جعفری). تنظیم قرارداد از تنظیمات.</div>
+        </div>
+      </section>
+
+      <!-- ─── قبله ─── -->
+      <section id="tab-qibla" class="panel">
+        <div class="card qibla-card">
+          <h2>قبله‌نما</h2>
+          <div class="qibla-dial-wrap">
+            <svg id="qiblaDial" viewBox="0 0 260 260" class="qibla-dial"></svg>
+          </div>
+          <div id="qiblaInfo" class="qibla-info"></div>
+          <div class="qibla-note" id="qiblaNote">جهت نسبت به شمال جغرافیایی. روی موبایل، قطب‌نمای دستگاه را فعال کنید و گوشی را افقی بگیرید.</div>
+        </div>
+      </section>
+
+      <!-- ─── جست‌وجو ─── -->
+      <section id="tab-search" class="panel">
+        <div class="card">
+          <h2>جست‌وجوی مناسبت‌ها</h2>
+          <input id="searchInput" type="search" placeholder="نام مناسبت… مثلاً نوروز، فطر، حافظ" />
+          <ul id="searchResults" class="search-results"></ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span id="footerCore">کلندی</span>
+      <a id="footerRepo" href="https://github.com/CalendyAPP/calendi" target="_blank" rel="noopener">سورس‌کد روی گیت‌هاب</a>
+    </footer>
+  </div>
+
+  <!-- ─── تنظیمات ─── -->
+  <dialog id="settingsDlg" class="settings">
+    <form method="dialog">
+      <h2>تنظیمات</h2>
+      <div class="setting-row">
+        <label for="setLang">زبان</label>
+        <select id="setLang"><option value="fa">فارسی</option><option value="en">English</option></select>
+      </div>
+      <div class="setting-row">
+        <label for="setTheme">حالت نمایش</label>
+        <select id="setTheme"><option value="auto">خودکار</option><option value="dark">تیره</option><option value="light">روشن</option></select>
+      </div>
+      <div class="setting-row">
+        <label for="setCal">تقویم اصلی نمایش</label>
+        <select id="setCal"><option value="jalali">هجری شمسی</option><option value="greg">میلادی</option><option value="hijri">هجری قمری</option></select>
+      </div>
+      <div class="setting-row">
+        <label for="setOffset">تنظیم تقویم قمری</label>
+        <select id="setOffset">
+          <option value="-2">−۲ روز</option><option value="-1">−۱ روز</option>
+          <option value="0" selected>بدون تغییر</option>
+          <option value="1">+۱ روز</option><option value="2">+۲ روز</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <label for="setConvention">قرارداد اوقات شرعی</label>
+        <select id="setConvention">
+          <option value="tehran" selected>دانشگاه تهران</option>
+          <option value="mwl">لیگ جهانی اسلامی</option>
+          <option value="isna">ISNA</option>
+          <option value="karachi">کراچی</option>
+          <option value="egypt">مصر</option>
+          <option value="makkah">ام‌القرا</option>
+        </select>
+      </div>
+      <div class="setting-actions">
+        <button value="cancel" class="ghost-btn">بستن</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" hidden></div>
+  <div id="wasmError" class="wasm-error" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

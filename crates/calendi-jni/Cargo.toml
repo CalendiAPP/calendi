@@ -1,0 +1,14 @@
+[package]
+name = "calendi-jni"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "پل JNI کلندی برای اندروید (Kotlin)"
+
+[lib]
+name = "calendi"
+crate-type = ["cdylib"]
+
+[dependencies]
+calendi-core = { path = "../calendi-core" }
+jni = "0.21"

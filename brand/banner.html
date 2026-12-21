@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<style>
+  @font-face { font-family: "Vazirmatn"; src: url("fonts/Vazirmatn-Bold.woff2") format("woff2"); font-weight: 700; }
+  @font-face { font-family: "Vazirmatn"; src: url("fonts/Vazirmatn-Medium.woff2") format("woff2"); font-weight: 500; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1280px; height: 420px; overflow: hidden;
+    font-family: "Vazirmatn", sans-serif;
+    background: radial-gradient(1100px 700px at 82% 30%, #14202E 0%, #0D1520 60%);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .wrap { display: flex; align-items: center; gap: 56px; padding: 0 72px; }
+  .logo { width: 208px; height: 208px; flex-shrink: 0; }
+  .text { text-align: right; }
+  .fa-name { font-size: 96px; font-weight: 700; color: #F5F2EA; line-height: 1.05; }
+  .fa-name .dot { color: #38C8B6; }
+  .tagline { font-size: 34px; font-weight: 500; color: #38C8B6; margin-top: 8px; }
+  .en-line { font-size: 22px; font-weight: 500; color: #7FA8C9; margin-top: 6px; letter-spacing: 0.5px; }
+  .chips { display: flex; gap: 14px; margin-top: 30px; }
+  .chip {
+    font-size: 19px; font-weight: 500; color: #D9A54F;
+    border: 1.5px solid #2A3A4C; border-radius: 999px; padding: 7px 20px;
+    background: rgba(20, 32, 46, 0.6);
+  }
+  .chip b { color: #F5F2EA; font-weight: 700; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <svg class="logo" viewBox="0 0 48 48">
+      <circle cx="24" cy="24" r="19" fill="#0D1520"/>
+      <circle cx="24" cy="24" r="16" fill="none" stroke="#38C8B6" stroke-width="2.6"/>
+      <g stroke="#D9A54F" stroke-width="2.4" stroke-linecap="round">
+        <line x1="24" y1="3" x2="24" y2="7.5"/><line x1="24" y1="40.5" x2="24" y2="45"/>
+        <line x1="3" y1="24" x2="7.5" y2="24"/><line x1="40.5" y1="24" x2="45" y2="24"/>
+        <line x1="9.2" y1="9.2" x2="12.4" y2="12.4"/><line x1="35.6" y1="35.6" x2="38.8" y2="38.8"/>
+        <line x1="38.8" y1="9.2" x2="35.6" y2="12.4"/><line x1="12.4" y1="35.6" x2="9.2" y2="38.8"/>
+      </g>
+      <circle cx="24" cy="24" r="4.6" fill="#D9A54F"/>
+      <circle cx="24" cy="24" r="1.7" fill="#0D1520"/>
+    </svg>
+    <div class="text">
+      <div class="fa-name">کلندی<span class="dot">.</span></div>
+      <div class="tagline">تقویمِ فارسیِ دقیق</div>
+      <div class="en-line">Calendi — The precise Persian calendar · calendi.ir</div>
+      <div class="chips">
+        <span class="chip">🦀 <b>Rust</b></span>
+        <span class="chip">⚡ <b>WASM</b></span>
+        <span class="chip">🤖 <b>Android</b></span>
+        <span class="chip">🔓 <b>MIT</b></span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

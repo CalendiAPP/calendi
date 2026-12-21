@@ -1,0 +1,19 @@
+# Rust
+/target/
+
+# Node (اگر ابزار وب اضافه شد)
+node_modules/
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/*.keystore
+android/*.jks
+*.iml
+.idea/
+
+# سیستمی
+.DS_Store
+*.log

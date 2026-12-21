@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_bg_dark">#0D1520</color>
+    <color name="brand_bg_light">#F5F2EA</color>
+    <color name="brand_surface_dark">#14202E</color>
+    <color name="brand_primary">#38C8B6</color>
+    <color name="brand_accent">#D9A54F</color>
+    <color name="brand_holiday">#EF6A5E</color>
+    <color name="brand_friday">#7FA8C9</color>
+</resources>

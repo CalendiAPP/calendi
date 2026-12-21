@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Calendi</string>
+    <string name="tab_calendar">Calendar</string>
+    <string name="tab_convert">Converter</string>
+    <string name="tab_prayer">Prayer Times</string>
+    <string name="tab_qibla">Qibla</string>
+    <string name="tab_settings">Settings</string>
+    <string name="today">Today</string>
+    <string name="solar">Solar</string>
+    <string name="gregorian">Gregorian</string>
+    <string name="lunar">Hijri</string>
+    <string name="official_holiday">Official holiday</string>
+    <string name="jalali_date">Jalali (Persian Solar)</string>
+    <string name="greg_date">Gregorian</string>
+    <string name="hijri_date">Hijri (Lunar)</string>
+    <string name="weekday">Weekday</string>
+    <string name="convert">Convert</string>
+    <string name="year">Year</string>
+    <string name="month">Month</string>
+    <string name="day">Day</string>
+    <string name="invalid_date">Invalid date</string>
+    <string name="fajr">Fajr</string>
+    <string name="sunrise">Sunrise</string>
+    <string name="dhuhr">Dhuhr</string>
+    <string name="asr">Asr</string>
+    <string name="sunset">Sunset</string>
+    <string name="maghrib">Maghrib</string>
+    <string name="isha">Isha</string>
+    <string name="midnight">Religious midnight</string>
+    <string name="my_location">My location</string>
+    <string name="language">Language</string>
+    <string name="theme">Appearance</string>
+    <string name="primary_calendar">Primary calendar</string>
+    <string name="hijri_adjustment">Hijri adjustment</string>
+    <string name="convention">Prayer convention</string>
+    <string name="qibla_bearing">Qibla bearing</string>
+    <string name="qibla_distance">Distance to Kaaba</string>
+    <string name="gps_permission_needed">Grant location permission for an accurate position</string>
+</resources>
