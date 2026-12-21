@@ -17,17 +17,31 @@
     <header class="topbar">
       <div class="brand">
         <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
-          <!-- شمسهٔ هشت‌پر: دو مربع چرخیده + خورشید و هلال -->
-          <circle cx="24" cy="24" r="22.5" class="lg-ring" />
-          <rect x="11" y="11" width="26" height="26" rx="3.5" class="lg-star lg-star-fill" />
-          <rect x="11" y="11" width="26" height="26" rx="3.5" transform="rotate(45 24 24)" class="lg-star" />
-          <circle cx="24" cy="24" r="6.6" class="lg-sun" />
-          <circle cx="26.2" cy="22.4" r="5.1" class="lg-cres" />
-          <g class="lg-rays">
-            <line x1="24" y1="6.5" x2="24" y2="10.5" />
-            <line x1="24" y1="37.5" x2="24" y2="41.5" />
-            <line x1="6.5" y1="24" x2="10.5" y2="24" />
-            <line x1="37.5" y1="24" x2="41.5" y2="24" />
+          <!-- لوگو: زومِ یک قسمت از تقویم — سربرگ + حلقه‌ها + خانهٔ امروز -->
+          <g class="lg-rings">
+            <rect x="14.5" y="2.5" width="3.2" height="6.5" rx="1.6" />
+            <rect x="30.3" y="2.5" width="3.2" height="6.5" rx="1.6" />
+          </g>
+          <rect x="-2" y="6" width="52" height="7.5" class="lg-band" />
+          <circle cx="10" cy="9.8" r="1.2" class="lg-pin" />
+          <circle cx="38" cy="9.8" r="1.2" class="lg-pin" />
+          <g class="lg-cells">
+            <rect x="5.5"  y="17"   width="11" height="11" rx="2.4" class="lg-cell" />
+            <rect x="18.3" y="17"   width="11" height="11" rx="2.4" class="lg-cell" />
+            <rect x="31.1" y="17"   width="11" height="11" rx="2.4" class="lg-cell lg-cell-teal" />
+            <rect x="43.9" y="17"   width="11" height="11" rx="2.4" class="lg-cell" />
+            <rect x="5.5"  y="29.8" width="11" height="11" rx="2.4" class="lg-cell" />
+            <rect x="18.3" y="29.8" width="11" height="11" rx="2.4" class="lg-cell-on" />
+            <rect x="31.1" y="29.8" width="11" height="11" rx="2.4" class="lg-cell" />
+            <rect x="43.9" y="29.8" width="11" height="11" rx="2.4" class="lg-cell" />
+            <rect x="5.5"  y="42.6" width="11" height="11" rx="2.4" class="lg-cell" />
+            <rect x="18.3" y="42.6" width="11" height="11" rx="2.4" class="lg-cell" />
+            <rect x="31.1" y="42.6" width="11" height="11" rx="2.4" class="lg-cell" />
+            <rect x="43.9" y="42.6" width="11" height="11" rx="2.4" class="lg-cell" />
+          </g>
+          <g class="lg-num">
+            <line x1="23.8" y1="32.6" x2="23.8" y2="37.8" />
+            <line x1="21.9" y1="34" x2="23.8" y2="32.6" />
           </g>
         </svg>
         <div class="brand-text">
@@ -52,6 +66,8 @@
       <button data-tab="prayer" class="tab">اوقات شرعی</button>
       <button data-tab="qibla" class="tab">قبله</button>
       <button data-tab="search" class="tab">جست‌وجو</button>
+      <button data-tab="lit" class="tab">ادبیات</button>
+      <button data-tab="games" class="tab">بازی‌ها</button>
     </nav>
 
     <main class="main">
@@ -106,53 +122,6 @@
           </div>
         </aside>
 
-        <!-- ─── ادبیات: داستانِ روز و غزلِ روز ─── -->
-        <section id="litSection" class="lit-section" aria-labelledby="litTitle">
-          <h2 id="litTitle" class="lit-title">از شاهنامه و حافظ</h2>
-          <div class="lit-grid">
-            <div class="lit-col">
-              <div class="lit-col-head">
-                <h3 id="litStoryTitle">شاهنامهٔ امروز</h3>
-              </div>
-              <div id="litStoryCard"></div>
-            </div>
-            <div class="lit-col">
-              <div class="lit-col-head">
-                <h3 id="litHafezTitle">حافظِ امروز</h3>
-              </div>
-              <div id="litGhazalCard"></div>
-            </div>
-            <div class="lit-col">
-              <div class="lit-col-head">
-                <h3 id="litPoemTitle">شعرِ امروز</h3>
-              </div>
-              <div id="litPoemCard"></div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ─── بازی‌های کلندی ─── -->
-        <section id="gamesSection" class="games-section" aria-labelledby="gamesTitle">
-          <h2 id="gamesTitle" class="lit-title">بازی‌های کلندی</h2>
-          <div class="games-grid">
-            <button class="game-card" data-game="ludo">
-              <img src="img/games/ludocard.jpg" alt="" loading="lazy" width="300" height="170" />
-              <div class="game-card-body">
-                <h3>منچ چهارنفره</h3>
-                <p>شما + سه بازیکنِ هوش‌مصنوعی — تاس بیندازید، مهره‌ها را برانید و رقبا را بگیرید!</p>
-              </div>
-              <span class="game-play">شروع بازی</span>
-            </button>
-            <button class="game-card" data-game="snl">
-              <img src="img/games/snlcard.jpg" alt="" loading="lazy" width="300" height="170" />
-              <div class="game-card-body">
-                <h3>مار و پله</h3>
-                <p>شما در برابر کامپیوتر — از مارها فرار کنید، با پله‌ها اوج بگیرید و اول به ۱۰۰ برسید.</p>
-              </div>
-              <span class="game-play">شروع بازی</span>
-            </button>
-          </div>
-        </section>
       </section>
 
       <!-- ─── تبدیل ─── -->
@@ -225,11 +194,101 @@
           <ul id="searchResults" class="search-results"></ul>
         </div>
       </section>
+
+      <!-- ─── ادبیات ─── -->
+      <section id="tab-lit" class="panel">
+        <!-- ─── ادبیات: داستانِ روز و غزلِ روز ─── -->
+        <section id="litSection" class="lit-section card-panel" aria-labelledby="litTitle">
+          <h2 id="litTitle" class="lit-title">از شاهنامه و حافظ</h2>
+          <div class="lit-grid">
+            <div class="lit-col">
+              <div class="lit-col-head">
+                <h3 id="litStoryTitle">شاهنامهٔ امروز</h3>
+              </div>
+              <div id="litStoryCard"></div>
+            </div>
+            <div class="lit-col">
+              <div class="lit-col-head">
+                <h3 id="litHafezTitle">حافظِ امروز</h3>
+              </div>
+              <div id="litGhazalCard"></div>
+            </div>
+            <div class="lit-col">
+              <div class="lit-col-head">
+                <h3 id="litPoemTitle">شعرِ امروز</h3>
+              </div>
+              <div id="litPoemCard"></div>
+            </div>
+          </div>
+        </section>
+
+      </section>
+
+
+      <!-- ─── بازی‌ها ─── -->
+      <section id="tab-games" class="panel">
+<!-- ─── بازی‌های کلندی ─── -->
+        <section id="gamesSection" class="games-section card-panel" aria-labelledby="gamesTitle">
+          <h2 id="gamesTitle" class="lit-title">بازی‌های کلندی</h2>
+          
+          <div class="games-grid">
+            <button class="game-card" data-game="chess">
+              <img src="img/games/chesscard.jpg" alt="" loading="lazy" width="300" height="170" />
+              <div class="game-card-body">
+                <h3>♟️ شطرنج</h3>
+                <p>شما سپید، کامپیوتر سیاه — مات کنید تا برنده شوید.</p>
+              </div>
+              <span class="game-play">شروع بازی</span>
+            </button>
+            <button class="game-card" data-game="backgammon">
+              <img src="img/games/bgcard.jpg" alt="" loading="lazy" width="300" height="170" />
+              <div class="game-card-body">
+                <h3>🎲 تخته نرد</h3>
+                <p>نرد کلاسیک ایرانی — شما سفید، کامپیوتر تیره.</p>
+              </div>
+              <span class="game-play">شروع بازی</span>
+            </button>
+            <button class="game-card" data-game="tictactoe">
+              <img src="img/games/tttcard.jpg" alt="" loading="lazy" width="300" height="170" />
+              <div class="game-card-body">
+                <h3>⭕ دوز</h3>
+                <p>سه‌تایی ردیف کنید — شما ⨯، کامپیوتر ⭕.</p>
+              </div>
+              <span class="game-play">شروع بازی</span>
+            </button>
+            <button class="game-card" data-game="ludo">
+              <img src="img/games/ludocard.jpg" alt="" loading="lazy" width="300" height="170" />
+              <div class="game-card-body">
+                <h3>● منچ چهارنفره</h3>
+                <p>شما قرمز + سه کامپیوتر — بگیر و به خانه برسان.</p>
+              </div>
+              <span class="game-play">شروع بازی</span>
+            </button>
+            <button class="game-card" data-game="snl">
+              <img src="img/games/snlcard.jpg" alt="" loading="lazy" width="300" height="170" />
+              <div class="game-card-body">
+                <h3>〰 مار و پله</h3>
+                <p>شما در برابر کامپیوتر — اول به ۱۰۰ برس.</p>
+              </div>
+              <span class="game-play">شروع بازی</span>
+            </button>
+          </div>
+        </section>
+
+      </section>
     </main>
 
     <footer class="footer">
-      <span id="footerCore">کلندی</span>
-      <a id="footerRepo" href="https://github.com/CalendyAPP/calendi" target="_blank" rel="noopener">سورس‌کد روی گیت‌هاب</a>
+      <div class="footer-made">
+        <span>ساخته شده با <span class="heart">❤</span> برای ایران توسط</span>
+        <a href="https://amirmotefaker.ir" target="_blank" rel="noopener" class="amir-link">امیر متفکر</a>
+      </div>
+      <div class="footer-meta">
+        <a href="https://github.com/CalendiAPP/calendi" target="_blank" rel="noopener" class="gh-link" title="گیت‌هاب کلندی" aria-label="گیت‌هاب کلندی">
+          <svg viewBox="0 0 16 16" class="gh-ico" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A7.995 7.995 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        </a>
+        <span id="footerVersion" class="footer-version">v0.4.0</span>
+      </div>
     </footer>
   </div>
 
@@ -310,10 +369,12 @@
       </div>
     </div>
     <div id="gameStatus" class="game-status">—</div>
+    <div id="gameLegend" class="game-legend"></div>
     <div id="gameBoard" class="game-board"></div>
     <div id="gameControls" class="game-controls"></div>
   </dialog>
 
+  <script src="js/vendor/chess.min.js"></script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

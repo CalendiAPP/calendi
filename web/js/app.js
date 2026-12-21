@@ -4,7 +4,7 @@
 import init, { handle, core_version } from "../pkg/calendi_wasm.js";
 import { t, faDigits, enDigits, num } from "./i18n.js";
 import { initLiterature, updateLiteratureLang } from "./literature.js";
-import { initGames } from "./games.js";
+import { initGames } from "./games/index.js";
 
 /* ─── ابزارها ─── */
 
@@ -176,7 +176,7 @@ function applyLang() {
   $("brandTag").textContent = L("brandTag");
   document.querySelector(".brand-text strong").textContent = state.lang === "fa" ? "کلندی" : "Calendi";
   // زبانه‌ها و متن‌های ثابت
-  const tabs = { calendar: "tabCalendar", convert: "tabConvert", prayer: "tabPrayer", qibla: "tabQibla", search: "tabSearch" };
+  const tabs = { calendar: "tabCalendar", convert: "tabConvert", prayer: "tabPrayer", qibla: "tabQibla", search: "tabSearch", lit: "tabLit", games: "tabGames" };
   for (const [el, key] of Object.entries(tabs)) document.querySelector(`[data-tab="${el}"]`).textContent = L(key);
   $("btnToday").textContent = L("today");
   $("btnPrev").setAttribute("aria-label", L("prevMonth"));
@@ -207,8 +207,8 @@ function applyLang() {
   $("notesTitle").textContent = L("myNotes");
   $("noteInput").placeholder = L("notePlaceholder");
   document.querySelector(".note-repeat span").textContent = L("yearly");
-  $("footerRepo").textContent = L("footerRepo");
-  $("footerCore").textContent = `کلندی · ${core_version()}`;
+  const fv = document.getElementById("footerVersion");
+  if (fv) fv.textContent = "v0.4.0";
   updateLiteratureLang(state.lang, faDigits);
   // تنظیمات
   const dlg = $("settingsDlg");

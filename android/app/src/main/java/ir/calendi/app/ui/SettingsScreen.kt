@@ -86,7 +86,7 @@ fun SettingsScreen(settings: AppSettings) {
 
         Spacer(Modifier.width(0.dp))
         Text(
-            "${s.about} — ${s.version} 0.3.0",
+            "${s.about} — ${s.version} 0.4.0",
             style = MaterialTheme.typography.bodySmall,
             color = cs.onSurfaceVariant,
         )
