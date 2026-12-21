@@ -44,6 +44,14 @@ interface Strings {
     val maghrib: String
     val isha: String
     val midnight: String
+    val litSectionTitle: String
+    val litShahnameh: String
+    val litHafez: String
+    val litDailyPick: String
+    val litAnotherStory: String
+    val litAnotherGhazal: String
+    val litBrowse: String
+    val litReadAll: String
     fun yearOf(a: String): String
     fun seasonOf(s: String): String
     fun holidaysIn(n: Int): String
@@ -95,6 +103,14 @@ object Str {
         override val maghrib = "اذان مغرب"
         override val isha = "اذان عشا"
         override val midnight = "نیمه‌شب شرعی"
+        override val litSectionTitle = "از شاهنامه و حافظ"
+        override val litShahnameh = "شاهنامهٔ امروز"
+        override val litHafez = "حافظِ امروز"
+        override val litDailyPick = "انتخابِ امروز"
+        override val litAnotherStory = "یک داستان دیگر"
+        override val litAnotherGhazal = "یک غزل دیگر"
+        override val litBrowse = "انتخاب از فهرست"
+        override val litReadAll = "خواندن کامل"
         override fun yearOf(a: String) = "سال $a"
         override fun seasonOf(s: String) = "فصل: $s"
         override fun holidaysIn(n: Int) = Util.faDigits(n.toString()) + " تعطیل رسمی"
@@ -143,6 +159,14 @@ object Str {
         override val maghrib = "Maghrib"
         override val isha = "Isha"
         override val midnight = "Midnight"
+        override val litSectionTitle = "From the Shahnameh & Hafez"
+        override val litShahnameh = "Today's Shahnameh"
+        override val litHafez = "Today's Hafez"
+        override val litDailyPick = "Today's pick"
+        override val litAnotherStory = "Another story"
+        override val litAnotherGhazal = "Another ghazal"
+        override val litBrowse = "Browse all"
+        override val litReadAll = "Read full text"
         override fun yearOf(a: String) = "Year of the $a"
         override fun seasonOf(s: String) = "Season: $s"
         override fun holidaysIn(n: Int) = "$n official holidays"

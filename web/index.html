@@ -101,6 +101,25 @@
             <ul id="noteList" class="note-list"></ul>
           </div>
         </aside>
+
+        <!-- ─── ادبیات: داستانِ روز و غزلِ روز ─── -->
+        <section id="litSection" class="lit-section" aria-labelledby="litTitle">
+          <h2 id="litTitle" class="lit-title">از شاهنامه و حافظ</h2>
+          <div class="lit-grid">
+            <div class="lit-col">
+              <div class="lit-col-head">
+                <h3 id="litStoryTitle">شاهنامهٔ امروز</h3>
+              </div>
+              <div id="litStoryCard"></div>
+            </div>
+            <div class="lit-col">
+              <div class="lit-col-head">
+                <h3 id="litHafezTitle">حافظِ امروز</h3>
+              </div>
+              <div id="litGhazalCard"></div>
+            </div>
+          </div>
+        </section>
       </section>
 
       <!-- ─── تبدیل ─── -->
@@ -224,6 +243,29 @@
 
   <div id="toast" class="toast" hidden></div>
   <div id="wasmError" class="wasm-error" hidden></div>
+
+  <!-- ─── خوانندهٔ ادبیات ─── -->
+  <dialog id="litReader" class="lit-reader">
+    <button class="reader-close icon-btn" title="بستن">✕</button>
+    <img class="reader-img" src="" alt="" loading="lazy" />
+    <div class="reader-head">
+      <h3 class="reader-title">—</h3>
+      <div class="reader-sub">—</div>
+    </div>
+    <blockquote class="reader-beyt"></blockquote>
+    <div class="reader-text"></div>
+    <div class="reader-src">
+      <span>متنِ اصیل از </span><a href="#" target="_blank" rel="noopener">گنجور</a>
+    </div>
+  </dialog>
+
+  <!-- ─── فهرست انتخاب داستان/غزل ─── -->
+  <dialog id="litList" class="lit-list-dlg">
+    <button class="reader-close icon-btn" title="بستن">✕</button>
+    <h3>—</h3>
+    <input id="litListSearch" type="search" placeholder="جست‌وجو…" />
+    <div id="litListItems" class="lit-list-items"></div>
+  </dialog>
 
   <script type="module" src="js/app.js"></script>
 </body>

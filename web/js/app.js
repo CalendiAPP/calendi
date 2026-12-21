@@ -3,6 +3,7 @@
 
 import init, { handle, core_version } from "../pkg/calendi_wasm.js";
 import { t, faDigits, enDigits, num } from "./i18n.js";
+import { initLiterature, updateLiteratureLang } from "./literature.js";
 
 /* ─── ابزارها ─── */
 
@@ -142,6 +143,8 @@ async function boot() {
   doConvert();
 
   renderAll();
+  // بخش ادبیات: داستانِ روزِ شاهنامه و غزلِ روزِ حافظ
+  initLiterature({ lang: state.lang, faDigits, todayJdn: state.todayJdn, t });
   registerSW();
 }
 
@@ -204,6 +207,7 @@ function applyLang() {
   document.querySelector(".note-repeat span").textContent = L("yearly");
   $("footerRepo").textContent = L("footerRepo");
   $("footerCore").textContent = `کلندی · ${core_version()}`;
+  updateLiteratureLang(state.lang, faDigits);
   // تنظیمات
   const dlg = $("settingsDlg");
   dlg.querySelector("h2").textContent = L("settings");

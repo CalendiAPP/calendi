@@ -68,7 +68,7 @@ fun CalendarScreen(settings: AppSettings, today: DayCell) {
         Api.month(settings.cal, y, m, settings.hijriOffset, today.jdn)
     }
 
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).verticalScroll(rememberScrollState())) {
         // ─── سربرگ ماه ───
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             IconButton(onClick = { shiftMonth(settings, { y = it }, { m = it }, y, m, -1) }) {
@@ -163,6 +163,9 @@ fun CalendarScreen(settings: AppSettings, today: DayCell) {
                 }
             }
         }
+
+        // ─── ادبیات: داستانِ روزِ شاهنامه و غزلِ روزِ حافظ ───
+        LiteratureSection(settings, today)
     }
 
     // ─── جزئیات روز ───
