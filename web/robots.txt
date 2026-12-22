@@ -1,0 +1,38 @@
+# robots.txt — کلندی v0.7.4
+# خزنده‌های کلاسیک
+User-agent: *
+Allow: /
+Disallow:
+
+# خزنده‌های هوش مصنوعی (GEO): دسترسیِ کامل به محتوای عمومی
+User-agent: GPTBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-Web
+Allow: /
+
+User-agent: anthropic-ai
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+User-agent: CCBot
+Allow: /
+
+Sitemap: https://calendiapp.github.io/calendi/sitemap.xml

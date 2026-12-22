@@ -261,7 +261,7 @@ function applyLang() {
     b.textContent = L(b.dataset.f === "all" ? "feeSvcAll" : b.dataset.f === "fixed" ? "feeSvcFixed" : "feeSvcDep");
   });
   const fv = document.getElementById("footerVersion");
-  if (fv) fv.textContent = "v0.7.3";
+  if (fv) fv.textContent = "v0.7.4";
   updateLiteratureLang(state.lang, D);
   // تنظیمات
   const dlg = $("settingsDlg");

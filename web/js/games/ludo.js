@@ -135,6 +135,12 @@ export function startLudo({ status, board, controls, legend }) {
           const off = spots["G"] || 0; spots["G"] = off + 1;
           x = 50 + (off % 2 === 0 ? -4 : 4);
           y = 50 + (off < 2 ? -4 : 4);
+        } else if (step === EXIT_STEP) {
+          const abs = (START[p] - 1 + 52) % 52;
+          const key = `P${abs}`;
+          const off = spots[key] || 0; spots[key] = off + 1;
+          [x, y] = pathCenter(abs);
+          x += off * 2.6 - 2.6; y -= off * 2.6;
         } else if (step >= 51) {
           const [c, r] = HOME[p][step - 51];
           [x, y] = [((c + 0.5) / 15) * 100, ((r + 0.5) / 15) * 100];
@@ -160,14 +166,31 @@ export function startLudo({ status, board, controls, legend }) {
     for (let i = 0; i < 4; i++) {
       const s = steps[p][i];
       if (s === -1 && dice === 6) out.push({ i, kind: "exit" });
+      else if (s === EXIT_STEP && dice > 0) out.push({ i, kind: "move" });   // v0.7.4: از خانهٔ پیش از شروع با هر تاس
       else if (s >= 0 && s < 56 && s + dice <= 56) out.push({ i, kind: s + dice === 56 ? "goal" : "move" });
     }
     return out;
   }
 
+  /* v0.7.4: خروجِ مهره از خانه، یک خانه قبل از خانهٔ شروع می‌نشیند (START-1) — قاعدهٔ رایجِ منچِ ایرانی */
+  const EXIT_STEP = -2;
+
   function captures(p, i, dice) {
     const s = steps[p][i];
-    if (s === -1 || s + dice > 50) return false;
+    if (s === -1) return false;
+    if (s === EXIT_STEP) {
+      const t0 = (START[p] - 1 + 52) % 52;
+      if (START.includes(t0)) return false;
+      for (let q = 0; q < 4; q++) {
+        if (q === p) continue;
+        for (let j = 0; j < 4; j++) {
+          const sj = steps[q][j];
+          if (sj >= 0 && sj <= 50 && absIdx(q, sj) === t0) return true;
+        }
+      }
+      return false;
+    }
+    if (s + dice > 50) return false;
     const target = absIdx(p, s + dice);
     if (START.includes(target)) return false;
     for (let q = 0; q < 4; q++) {
@@ -185,6 +208,11 @@ export function startLudo({ status, board, controls, legend }) {
       const [c, r] = BASE_SLOTS[p][i];
       return [(c / 15) * 100, (r / 15) * 100];
     }
+    if (step === EXIT_STEP) {
+      // خانهٔ یک‌قدم‌قبلِ شروع: ENDِ مسیرِ این بازیکن (آخرین خانهٔ مشترکِ پیش از START)
+      const abs = (START[p] - 1 + 52) % 52;
+      return pathCenter(abs);
+    }
     if (step === 56) return [50, 50];
     if (step >= 51) {
       const [c, r] = HOME[p][step - 51];
@@ -198,7 +226,8 @@ export function startLudo({ status, board, controls, legend }) {
     el.classList.add("moving");
     const from = steps[p][i];
     const path = [];
-    if (from === -1) path.push(0);
+    if (from === -1) path.push(EXIT_STEP);           // v0.7.4: بیرون‌آمدن در خانهٔ پیش از شروع
+    else if (from === EXIT_STEP) { for (let s = 0; s <= Math.min(dice, 56); s++) path.push(s); }
     else for (let s = from + 1; s <= Math.min(from + dice, 56); s++) path.push(s);
     for (const s of path) {
       const [x, y] = tokenSpotXY(p, i, s);
@@ -210,7 +239,27 @@ export function startLudo({ status, board, controls, legend }) {
     steps[p][i] = path[path.length - 1];
     let captured = false;
     const ns = steps[p][i];
-    if (ns <= 50) {
+    if (ns === EXIT_STEP) {
+      const t0 = (START[p] - 1 + 52) % 52;
+      if (!START.includes(t0)) {
+        for (let q = 0; q < 4; q++) {
+          if (q === p) continue;
+          for (let j = 0; j < 4; j++) {
+            const sj = steps[q][j];
+            if (sj >= 0 && sj <= 50 && absIdx(q, sj) === t0) {
+              steps[q][j] = -1; captured = true;
+              const cel = tokEls[q * 4 + j];
+              cel.classList.add("captured");
+              const [c, r] = BASE_SLOTS[q][j];
+              cel.style.left = `${(c / 15) * 100}%`;
+              cel.style.top = `${(r / 15) * 100}%`;
+              setTimeout(() => cel.classList.remove("captured"), 500);
+            }
+          }
+        }
+      }
+    }
+    if (ns >= 0 && ns <= 50) {
       const target = absIdx(p, ns);
       if (!START.includes(target)) {
         for (let q = 0; q < 4; q++) {
@@ -304,9 +353,10 @@ export function startLudo({ status, board, controls, legend }) {
       if (cap) sc += 100;
       if (m.kind === "goal") sc += 90;
       if (s === -1) sc += 55;
+      if (s === EXIT_STEP && cap) sc += 30;
       else if (s + dice >= 51) sc += 40;
-      if (s >= 0 && s + dice <= 50 && START.includes(absIdx(p, s + dice))) sc += 12;
-      sc += s < 0 ? 0 : s;
+      if (s >= 0 && s !== EXIT_STEP && s + dice <= 50 && START.includes(absIdx(p, s + dice))) sc += 12;
+      sc += s < 0 ? 0 : (s === EXIT_STEP ? 0 : s);
       if (sc > bestScore) { bestScore = sc; best = { ...m, cap }; }
     }
     return best;
@@ -316,7 +366,7 @@ export function startLudo({ status, board, controls, legend }) {
     busy = true;
     cap = await animateMove(p, i, dice);
     const s = steps[p][i];
-    const where = s === 56 ? L("gLuGoal") : s >= 51 ? L("gLuHomeCol") : cap ? L("gLuCap") : "";
+    const where = s === 56 ? L("gLuGoal") : s === EXIT_STEP ? L("gLuExit") : s >= 51 ? L("gLuHomeCol") : cap ? L("gLuCap") : "";
     placeTokens();
     busy = false;
     if (finishCheck(p)) return;

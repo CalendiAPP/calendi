@@ -467,6 +467,7 @@ export const STRINGS = {
     gLuGoal: "رسید به خانه!",
     gLuHomeCol: "در ستونِ خانه",
     gLuCap: "و یک مهره گرفت!",
+    gLuExit: "بیرون آمد (خانهٔ پیش از شروع)",
     gLuAgain: "— نوبتِ دوباره!",
     gLuAiNoMove: "{v}: حرکتی ندارد.",
     gLuAiTurn: "نوبتِ {v}…",
@@ -494,8 +495,8 @@ export const STRINGS = {
 
     /* ادبیات (برای سازگاری) */
     litSectionTitle: "پنج بزرگِ ادبِ فارسی",
-    litFiveTitle: "پنج بزرگِ ادبِ فارسی",
-    litFiveSubtitle: "شعرِ کاملِ هر شاعر با تفسیر — با «نمونهٔ دیگر» بچرخانید و از فهرستِ هر شاعر انتخاب کنید",
+    litPoetsTitle: "یادگارانِ شعرِ فارسی — متنِ کامل",
+    litPoetsSubtitle: "شعرِ کاملِ هر شاعر با تفسیر — با «نمونهٔ دیگر» بچرخانید و از فهرستِ هر شاعر انتخاب کنید",
     litTafsir: "تفسیر",
     unitTitle: "تبدیل واحد",
     unitSub: "هر کمیت را به هر واحدی تبدیل کنید — از متر و مثقال تا گیگابایت و سال نوری.",
@@ -927,6 +928,7 @@ export const STRINGS = {
     gLuThreeSix: "Three sixes in a row! Turn passes on.",
     gLuAiThreeSix: "{v}: three sixes! Turn skipped.",
     gLuGoal: "reached home!",
+    gLuExit: "exited (pre-start square)",
     gLuHomeCol: "in the home column",
     gLuCap: "and captured a token!",
     gLuAgain: "— roll again!",
@@ -956,8 +958,8 @@ export const STRINGS = {
 
     /* Literature (compat) */
     litSectionTitle: "Five Masters of Persian Poetry",
-    litFiveTitle: "Five Masters of Persian Poetry",
-    litFiveSubtitle: "Each master’s complete poem with an interpretation — spin with “Another sample” or browse the list",
+    litPoetsTitle: "Masters of Persian Poetry — full texts",
+    litPoetsSubtitle: "Each master’s complete poem with an interpretation — spin with “Another sample” or browse the list",
     litTafsir: "Interpretation",
     unitTitle: "Unit Converter",
     unitSub: "Convert any quantity to any unit — from meters and mesghals to gigabytes and light-years.",

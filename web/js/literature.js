@@ -20,6 +20,12 @@ const POETS = [
   { key: "khayyam", fa: "خیام نیشابوری", en: "Khayyam", book: "رباعیات", kind: "poem", icon: "☀️", seed: 23 },
   { key: "saadi", fa: "سعدی شیرازی", en: "Saadi", book: "غزلیات", kind: "poem", icon: "🌹", seed: 41 },
   { key: "shahriar", fa: "شهریار", en: "Shahriar", book: "گزیدهٔ غزلیات", kind: "poem", icon: "✒️", seed: 57 },
+  { key: "rumi", fa: "مولوی", en: "Rumi", book: "دیوانِ شمس", kind: "poem", icon: "🕯️", seed: 67 },
+  { key: "nezami", fa: "نظامی گنجوی", en: "Nezami", book: "خمسه", kind: "poem", icon: "👑", seed: 73 },
+  { key: "babataher", fa: "بابا طاهر", en: "Baba Tahir", book: "دوبیتی‌ها", kind: "poem", icon: "🪶", seed: 79 },
+  { key: "roodaki", fa: "رودکی سمرقندی", en: "Rudaki", book: "دیوان — پراکنده‌ها", kind: "poem", icon: "🎵", seed: 83 },
+  { key: "saeb", fa: "صائب تبریزی", en: "Saib", book: "دیوان — غزل‌ها", kind: "poem", icon: "🪞", seed: 89 },
+  { key: "ouhadi", fa: "اوحدی مراغه‌ای", en: "Ouhadi", book: "جامِ جم", kind: "poem", icon: "💎", seed: 97 },
 ];
 
 function loadPicks() {
@@ -119,7 +125,7 @@ function cardHTML(poet) {
           <span class="lit-sub">${esc(pieceSub(poet, item))}</span>
         </header>
         ${isStory
-          ? `<blockquote class="lit-beyt"><span>${esc(item.m1)}</span><span>${esc(item.m2)}</span></blockquote>`
+          ? `<div class="lit-poem lit-story" dir="rtl">${String(item.text || item.m1 + "\n" + (item.m2 || "")).split("\n").map((x) => `<span>${esc(x)}</span>`).join("")}</div>`
           : poemHTML(item)}
         ${tafsirHTML(item)}
         <div class="lit-actions">
@@ -136,8 +142,8 @@ function renderAll() {
     if (el) el.innerHTML = cardHTML(poet);
   }
   if (els && els.title) {
-    els.title.textContent = L("litFiveTitle");
-    els.subtitle.textContent = L("litFiveSubtitle");
+    els.title.textContent = L("litPoetsTitle");
+    els.subtitle.textContent = L("litPoetsSubtitle");
   }
 }
 
@@ -153,8 +159,8 @@ function openReader(poetKey, idx) {
   dlg.querySelector(".reader-title").textContent =
     poet.kind === "story" ? item.title : poet.kind === "ghazal" ? L("litGhazalOf").replace("{v}", num(item.n)) : item.sub || poet.book;
   dlg.querySelector(".reader-img").src = `img/lit/${item.img}`;
-  // متنِ کاملِ شعر با قلمِ نستعلیق
-  dlg.querySelector(".reader-text").innerHTML = esc(item.text || "")
+  // متنِ کاملِ شعر/داستان با قلمِ نستعلیق
+  dlg.querySelector(".reader-text").innerHTML = esc(item.text || (item.m1 + "\n" + (item.m2 || "")))
     .split("\n")
     .filter(Boolean)
     .map((m) => `<span>${m}</span>`)
