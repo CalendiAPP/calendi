@@ -1,7 +1,7 @@
 // ═══ کلندی — سرویس‌ورکر (کارکرد آفلاین PWA) ═══
 // نسخهٔ کش را با هر تغییر در دارایی‌ها بالا ببرید.
 
-const CACHE = "calendi-v9";
+const CACHE = "calendi-v10";
 const ASSETS = [
   "./",
   "./index.html",

@@ -88,6 +88,10 @@
           <button id="btnNext" class="icon-btn" aria-label="ماه بعد">
             <svg viewBox="0 0 24 24" class="ico chev rtl-flip"><path d="M15 18l-6-6 6-6" /></svg>
           </button>
+          <div class="jump-picker" id="jumpPicker">
+            <select id="pickMonth" class="jump-sel" aria-label="انتخاب ماه"></select>
+            <select id="pickYear" class="jump-sel" aria-label="انتخاب سال"></select>
+          </div>
           <button id="btnToday" class="today-btn">امروز</button>
         </div>
 
@@ -112,6 +116,12 @@
           <div id="dayDates" class="day-dates"></div>
           <div id="dayOcc" class="day-occ"></div>
           <div id="dayMeta" class="day-meta"></div>
+
+          <!-- ─── نکتهٔ کارآفرینیِ روز (v0.7.3) ─── -->
+          <section class="tip-panel" id="tipPanel" aria-live="polite">
+            <h2 class="tip-head"><span class="tip-ico">💡</span> <span id="tipTitle">نکتهٔ کارآفرینیِ روز</span></h2>
+            <p class="tip-text" id="tipText">—</p>
+          </section>
         </aside>
 
         <!-- ─── رخدادها و تعطیلاتِ این ماه ─── -->

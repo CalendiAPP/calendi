@@ -7,6 +7,7 @@ import { initLiterature, updateLiteratureLang } from "./literature.js";
 import { initCalc } from "./calc.js";
 import { initFeeCalc } from "./feecalc.js";
 import { initUnitConv } from "./unitconv.js";
+import { tipForJdn } from "./tips.js";
 import { initGames } from "./games/index.js";
 import { initWeather } from "./weather.js";
 import { initNotes } from "./notes.js";
@@ -260,7 +261,7 @@ function applyLang() {
     b.textContent = L(b.dataset.f === "all" ? "feeSvcAll" : b.dataset.f === "fixed" ? "feeSvcFixed" : "feeSvcDep");
   });
   const fv = document.getElementById("footerVersion");
-  if (fv) fv.textContent = "v0.7.2";
+  if (fv) fv.textContent = "v0.7.3";
   updateLiteratureLang(state.lang, D);
   // تنظیمات
   const dlg = $("settingsDlg");
@@ -286,6 +287,55 @@ function renderAll() {
   renderQibla();
 }
 
+
+/** ─── انتخابگرِ ماه و سال (v0.7.3) ─── */
+
+const PICKER_MONTHS = {
+  jalali: {
+    fa: ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"],
+    en: ["Farvardin","Ordibehesht","Khordad","Tir","Mordad","Shahrivar","Mehr","Aban","Azar","Dey","Bahman","Esfand"],
+  },
+  greg: {
+    fa: ["ژانویه","فوریه","مارس","آوریل","مه","ژوئن","ژوئیه","اوت","سپتامبر","اکتبر","نوامبر","دسامبر"],
+    en: ["January","February","March","April","May","June","July","August","September","October","November","December"],
+  },
+  hijri: {
+    fa: ["محرم","صفر","ربیع‌الاول","ربیع‌الثانی","جمادی‌الاول","جمادی‌الثانی","رجب","شعبان","رمضان","شوال","ذی‌القعده","ذی‌الحجه"],
+    en: ["Muharram","Safar","Rabi al-Awwal","Rabi al-Thani","Jumada al-Awwal","Jumada al-Thani","Rajab","Shaban","Ramadan","Shawwal","Dhu al-Qadah","Dhu al-Hijjah"],
+  },
+};
+let pickerSig = "";
+
+function syncPickers() {
+  const cal = state.cal;
+  const lang = state.lang;
+  // سالِ مرجعِ همین تقویم از «امروز»
+  const baseY = cal === "greg" ? state.today.greg.y : cal === "hijri" ? state.today.hijri.y : state.today.jalali.y;
+  const sig = `${cal}|${lang}|${baseY}`;
+  if (sig !== pickerSig) {
+    pickerSig = sig;
+    const months = PICKER_MONTHS[cal][lang];
+    $("pickMonth").innerHTML = months.map((m, i) => `<option value="${i + 1}">${m}</option>`).join("");
+    const ys = [];
+    for (let y = baseY - 80; y <= baseY + 25; y++) ys.push(y);
+    $("pickYear").innerHTML = ys.map((y) => `<option value="${y}">${lang === "fa" ? D(y) : y}</option>`).join("");
+    $("pickMonth").title = L("pickMonth");
+    $("pickYear").title = L("pickYear");
+  }
+  $("pickMonth").value = String(state.m);
+  $("pickYear").value = String(state.y);
+}
+
+/** پرشِ دستی به ماه/سال — روزِ نخستِ ماهِ جدید انتخاب می‌شود */
+function jumpTo(y, m) {
+  if (!y || !m) return;
+  state.y = y;
+  state.m = m;
+  renderMonth();
+  const res = api({ t: "convert", cal: state.cal, y, m, d: 1, hijri_offset: state.hijriOffset, today_jdn: state.todayJdn });
+  if (!res.error && res.jdn) selectJdn(res.jdn, { navigate: false });
+}
+
 function renderMonth() {
   const data = api({ t: "month", cal: state.cal, y: state.y, m: state.m, hijri_offset: state.hijriOffset, today_jdn: state.todayJdn });
   if (data.error) {
@@ -307,6 +357,7 @@ function renderMonth() {
   const leap = state.lang === "fa" ? (data.leap[state.cal === "greg" ? "greg" : state.cal === "hijri" ? "hijri" : "jalali"] ? "کبیسه" : "غیر کبیسه") : (data.leap[state.cal] ? "leap year" : "common year");
   meta.push(`<span>${leap}</span>`);
   $("monthMeta").innerHTML = meta.join("");
+  syncPickers();
 
   // شبکه
   const cal = $("calendar");
@@ -400,7 +451,7 @@ function renderDayPanel() {
   const rows = [
     ["jalaliDate", f.jalali, state.cal === "jalali"],
     ["gregDate", f.greg, state.cal === "greg"],
-    ["hijriDate", cell.hijriFa && state.lang === "fa" ? cell.hijriFa : f.hijri, state.cal === "hijri"],
+    ["hijriDate", f.hijri, state.cal === "hijri"],
   ];
   $("dayDates").innerHTML = rows
     .map(
@@ -424,6 +475,10 @@ function renderDayPanel() {
     L("season", { v: state.lang === "fa" ? cell.seasonFa : cell.seasonEn }),
   ];
   $("dayMeta").innerHTML = chips.map((c) => `<span class="meta-chip">${c}</span>`).join("");
+
+  // نکتهٔ کارآفرینیِ همین روز
+  $("tipTitle").textContent = L("tipTitle");
+  $("tipText").textContent = tipForJdn(state.selectedJdn, state.lang);
 
 }
 
@@ -696,7 +751,9 @@ function bindEvents() {
   });
 
   // ناوبری ماه
-  $("btnPrev").addEventListener("click", () => shiftMonth(-1));
+  $("btnPrev").addEventListener("click", () => shiftMonth(-1));  $("pickMonth").addEventListener("change", (e) => jumpTo(state.y, parseInt(e.target.value, 10)));
+  $("pickYear").addEventListener("change", (e) => jumpTo(parseInt(e.target.value, 10), state.m));
+
   $("btnNext").addEventListener("click", () => shiftMonth(1));
   $("btnToday").addEventListener("click", goToday);
 
