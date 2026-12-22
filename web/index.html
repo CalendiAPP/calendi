@@ -46,7 +46,7 @@
         </svg>
         <div class="brand-text">
           <strong>کلندی</strong>
-          <span id="brandTag">تقویمِ فارسیِ دقیق</span>
+          <span id="brandTag">تقویمِ فارسیِ</span>
         </div>
       </div>
       <div class="topbar-actions">
@@ -66,8 +66,6 @@
       <button data-tab="calc" class="tab">ماشین حساب</button>
       <button data-tab="fee" class="tab">کارت به کارت</button>
       <button data-tab="prayer" class="tab">اوقات شرعی</button>
-      <button data-tab="qibla" class="tab">قبله</button>
-      <button data-tab="search" class="tab">جست‌وجو</button>
       <button data-tab="lit" class="tab">ادبیات</button>
       <button data-tab="games" class="tab">بازی‌ها</button>
       <button data-tab="weather" class="tab">آب‌و‌هوا</button>
@@ -113,20 +111,19 @@
           <div id="dayDates" class="day-dates"></div>
           <div id="dayOcc" class="day-occ"></div>
           <div id="dayMeta" class="day-meta"></div>
-          <div class="day-notes">
-            <h3 id="notesTitle">یادداشت‌های من</h3>
-            <form id="noteForm" class="note-form">
-              <input id="noteInput" type="text" maxlength="80" placeholder="یادداشت یا رویداد این روز… (Enter)" />
-              <label class="note-repeat"><input type="checkbox" id="noteRepeat" /><span>هر سال</span></label>
-            </form>
-            <ul id="noteList" class="note-list"></ul>
-          </div>
         </aside>
 
         <!-- ─── رخدادها و تعطیلاتِ این ماه ─── -->
         <section id="monthEvents" class="month-events" aria-labelledby="meTitle">
           <h2 id="meTitle" class="me-title">📌 رخدادها و تعطیلاتِ این ماه</h2>
           <div id="monthEventsList" class="me-list"></div>
+        </section>
+
+        <!-- ─── جست‌وجوی مناسبت‌ها ─── -->
+        <section id="searchSection" class="month-events" aria-labelledby="searchTitle">
+          <h2 id="searchTitle" class="me-title">🔍 جست‌وجوی مناسبت‌ها</h2>
+          <input id="searchInput" type="search" placeholder="نام مناسبت… مثلاً نوروز، فطر، حافظ" />
+          <ul id="searchResults" class="search-results"></ul>
         </section>
 
       </section>
@@ -144,9 +141,9 @@
                 <option value="hijri">هجری قمری</option>
               </select>
             </div>
-            <div class="field"><label>سال</label><input id="convY" type="number" inputmode="numeric" /></div>
-            <div class="field"><label>ماه</label><input id="convM" type="number" min="1" max="12" /></div>
-            <div class="field"><label>روز</label><input id="convD" type="number" min="1" max="31" /></div>
+            <div class="field"><label>سال</label><input id="convY" type="text" inputmode="numeric" autocomplete="off" /></div>
+            <div class="field"><label>ماه</label><input id="convM" type="text" inputmode="numeric" autocomplete="off" /></div>
+            <div class="field"><label>روز</label><input id="convD" type="text" inputmode="numeric" autocomplete="off" /></div>
             <button id="btnConvert" class="primary-btn">تبدیل</button>
           </div>
           <div id="convResult" class="conv-result"></div>
@@ -240,42 +237,37 @@
         </section>
       </section>
 
-      <!-- ─── اوقات شرعی ─── -->
+      <!-- ─── اوقات شرعی + قبله ─── -->
       <section id="tab-prayer" class="panel">
-        <div class="card">
-          <div class="prayer-head">
-            <h2>اوقات شرعی</h2>
-            <div class="prayer-loc">
-              <select id="prayerCity"></select>
-              <button id="btnGps" class="ghost-btn" title="استفاده از موقعیت من">
-                <svg viewBox="0 0 24 24" class="ico"><path d="M12 2a7 7 0 00-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 00-7-7z" /><circle cx="12" cy="9" r="2.5" class="ico-fill" /></svg>
-                <span>موقعیت من</span>
-              </button>
+        <div class="prayer-subtabs" id="prayerSubtabs">
+          <button data-sub="prayer" class="prayer-subtab active">🕐 اوقات شرعی</button>
+          <button data-sub="qibla" class="prayer-subtab">🧭 قبله‌نما</button>
+        </div>
+        <div id="sub-prayer" class="prayer-sub active">
+          <div class="card">
+            <div class="prayer-head">
+              <h2 id="prayerTitle">اوقات شرعی</h2>
+              <div class="prayer-loc">
+                <select id="prayerCity"></select>
+                <button id="btnGps" class="ghost-btn" title="استفاده از موقعیت من">
+                  <svg viewBox="0 0 24 24" class="ico"><path d="M12 2a7 7 0 00-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 00-7-7z" /><circle cx="12" cy="9" r="2.5" class="ico-fill" /></svg>
+                  <span>موقعیت من</span>
+                </button>
+              </div>
             </div>
+            <div id="prayerTable" class="prayer-table"></div>
+            <div class="prayer-note" id="prayerNote">قرارداد محاسبه: دانشگاه تهران (فجر ۱۷.۷°، مغرب ۴.۵°، نیمه‌شب جعفری). تنظیم قرارداد از تنظیمات.</div>
           </div>
-          <div id="prayerTable" class="prayer-table"></div>
-          <div class="prayer-note" id="prayerNote">قرارداد محاسبه: دانشگاه تهران (فجر ۱۷.۷°، مغرب ۴.۵°، نیمه‌شب جعفری). تنظیم قرارداد از تنظیمات.</div>
         </div>
-      </section>
-
-      <!-- ─── قبله ─── -->
-      <section id="tab-qibla" class="panel">
-        <div class="card qibla-card">
-          <h2>قبله‌نما</h2>
-          <div class="qibla-dial-wrap">
-            <svg id="qiblaDial" viewBox="0 0 260 260" class="qibla-dial"></svg>
+        <div id="sub-qibla" class="prayer-sub">
+          <div class="card qibla-card">
+            <h2 id="qiblaTitle">قبله‌نما</h2>
+            <div class="qibla-dial-wrap">
+              <svg id="qiblaDial" viewBox="0 0 260 260" class="qibla-dial"></svg>
+            </div>
+            <div id="qiblaInfo" class="qibla-info"></div>
+            <div class="qibla-note" id="qiblaNote">جهت نسبت به شمال جغرافیایی. روی موبایل، قطب‌نمای دستگاه را فعال کنید و گوشی را افقی بگیرید.</div>
           </div>
-          <div id="qiblaInfo" class="qibla-info"></div>
-          <div class="qibla-note" id="qiblaNote">جهت نسبت به شمال جغرافیایی. روی موبایل، قطب‌نمای دستگاه را فعال کنید و گوشی را افقی بگیرید.</div>
-        </div>
-      </section>
-
-      <!-- ─── جست‌وجو ─── -->
-      <section id="tab-search" class="panel">
-        <div class="card">
-          <h2>جست‌وجوی مناسبت‌ها</h2>
-          <input id="searchInput" type="search" placeholder="نام مناسبت… مثلاً نوروز، فطر، حافظ" />
-          <ul id="searchResults" class="search-results"></ul>
         </div>
       </section>
 
@@ -284,7 +276,7 @@
         <!-- ─── ادبیات: داستانِ روز و غزلِ روز ─── -->
         <section id="litSection" class="lit-section card-panel" aria-labelledby="litTitle">
           <h2 id="litTitle" class="lit-title">پنج بزرگِ ادبِ فارسی</h2>
-          <p class="lit-subtitle">از هر شاعر یک نمونه — با «نمونهٔ دیگر» بچرخانید و با «خواندنِ کامل» متنِ تمام را ببینید</p>
+          <p class="lit-subtitle">شعرِ کاملِ هر شاعر با تفسیر — با «نمونهٔ دیگر» بچرخانید و از «فهرست» هر شاعر انتخاب کنید</p>
           <div class="lit-grid" id="litGrid">
             <div id="litCard-ferdowsi" class="lit-col"></div>
             <div id="litCard-hafez" class="lit-col"></div>
@@ -484,6 +476,7 @@
     </div>
     <blockquote class="reader-beyt"></blockquote>
     <div class="reader-text"></div>
+    <div class="reader-tafsir"></div>
     <div class="reader-src">
       <span>متنِ اصیل از </span><a href="#" target="_blank" rel="noopener">گنجور</a>
     </div>
@@ -512,12 +505,24 @@
     <div id="gameControls" class="game-controls"></div>
   </dialog>
 
-  <!-- ─── ویرایشگرِ یادداشت ─── -->
+  <!-- ─── ویرایشگرِ حرفه‌ایِ یادداشت ─── -->
   <dialog id="noteDlg" class="note-dlg">
-    <h3 id="noteDlgTitle">یادداشتِ جدید</h3>
+    <header class="note-dlg-head">
+      <h3 id="noteDlgTitle">یادداشتِ جدید</h3>
+      <div id="noteDlgDates" class="note-dlg-dates"></div>
+    </header>
     <div class="note-color-row" id="noteColors"></div>
     <input id="noteTitleInput" type="text" maxlength="90" placeholder="عنوان…" />
-    <textarea id="noteBodyInput" rows="8" placeholder="متن یادداشت…"></textarea>
+    <textarea id="noteBodyInput" rows="9" placeholder="متن یادداشت…"></textarea>
+    <div class="note-tags-row">
+      <input id="noteTagsInput" type="text" maxlength="120" placeholder="برچسب‌ها… (با ویرگول جدا کنید)" />
+    </div>
+    <div class="note-date-row">
+      <input id="noteDateInput" type="text" inputmode="numeric" maxlength="12" placeholder="تاریخِ مرتبط (شمسی) — مثلاً ۱۴۰۵/۱۰/۱" />
+      <button id="noteDateToday" class="ghost-btn" type="button">امروز</button>
+      <span id="noteDateInfo" class="note-date-info"></span>
+      <button id="noteDateClear" class="ghost-btn" type="button" title="حذف تاریخ">×</button>
+    </div>
     <div class="note-dlg-foot">
       <span id="noteCount" class="note-count"></span>
       <label class="note-pin-row"><input type="checkbox" id="notePinInput" /><span id="notePinLabel">📌 سنجاق به بالا</span></label>

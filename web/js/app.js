@@ -72,13 +72,18 @@ function dayNumber(cell) {
 }
 
 function monthNames(cell) {
-  // نام ماه‌ها برای پنل روز
+  // نام ماه‌ها برای پنل روز (با زبانِ جاری)
   const j = cell.jalali, g = cell.greg, h = cell.hijri;
-  const jm = ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"][j.m - 1];
+  const fa = state.lang === "fa";
+  const jm = (fa
+    ? ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"]
+    : ["Farvardin","Ordibehesht","Khordad","Tir","Mordad","Shahrivar","Mehr","Aban","Azar","Dey","Bahman","Esfand"])[j.m - 1];
   const gm = state.lang === "fa"
     ? ["ژانویه","فوریه","مارس","آوریل","مه","ژوئن","ژوئیه","اوت","سپتامبر","اکتبر","نوامبر","دسامبر"][g.m - 1]
     : ["January","February","March","April","May","June","July","August","September","October","November","December"][g.m - 1];
-  const hm = ["محرم","صفر","ربیع‌الاول","ربیع‌الثانی","جمادی‌الاول","جمادی‌الثانی","رجب","شعبان","رمضان","شوال","ذی‌القعده","ذی‌الحجه"][h.m - 1];
+  const hm = (fa
+    ? ["محرم","صفر","ربیع‌الاول","ربیع‌الثانی","جمادی‌الاول","جمادی‌الثانی","رجب","شعبان","رمضان","شوال","ذی‌القعده","ذی‌الحجه"]
+    : ["Muharram","Safar","Rabi al-Awwal","Rabi al-Thani","Jumada al-Awwal","Jumada al-Thani","Rajab","Shaaban","Ramadan","Shawwal","Dhu al-Qadah","Dhu al-Hijjah"])[h.m - 1];
   return { jm, gm, hm };
 }
 
@@ -140,12 +145,8 @@ async function boot() {
 
   bindEvents();
 
-  // پیش‌فرض‌های تبدیل تاریخ = امروز
-  $("convY").value = state.today.jalali.y;
-  $("convM").value = state.today.jalali.m;
-  $("convD").value = state.today.jalali.d;
-  $("diffA").value = `${state.today.jalali.y}/${String(state.today.jalali.m).padStart(2, "0")}/${String(state.today.jalali.d).padStart(2, "0")}`;
-  doConvert();
+  // پیش‌فرض‌های تبدیل تاریخ = امروز (با ارقامِ زبانِ جاری — bindEvents هم پیش‌پر می‌کند)
+  $("diffA").value = D(`${state.today.jalali.y}/${String(state.today.jalali.m).padStart(2, "0")}/${String(state.today.jalali.d).padStart(2, "0")}`);
 
   renderAll();
   // بخش ادبیات: داستانِ روزِ شاهنامه و غزلِ روزِ حافظ
@@ -155,7 +156,7 @@ async function boot() {
   initGames();
   // آب‌و‌هوا، یادداشت‌ها و شخصی‌سازی (v0.7)
   initWeather({ cities: state.cities, api });
-  initNotes({ api });
+  initNotes({ api, todayJdn: state.todayJdn });
   initPersonalize({
     cities: state.cities,
     getLang: () => state.lang,
@@ -205,7 +206,12 @@ function applyLang() {
   // عنوان صفحه
   document.title = state.lang === "fa" ? "کلندی | تقویم فارسی" : "Calendi | Persian Calendar";
   // زبانه‌ها و متن‌های ثابت
-  const tabs = { calendar: "tabCalendar", convert: "tabConvert", calc: "tabCalc", fee: "tabFee", prayer: "tabPrayer", qibla: "tabQibla", search: "tabSearch", lit: "tabLit", games: "tabGames", weather: "tabWeather", notes: "tabNotes", personal: "tabPersonal" };
+  const tabs = { calendar: "tabCalendar", convert: "tabConvert", calc: "tabCalc", fee: "tabFee", prayer: "tabPrayer", lit: "tabLit", games: "tabGames", weather: "tabWeather", notes: "tabNotes", personal: "tabPersonal" };
+  // زیرتب‌های اوقات شرعی (اوقات / قبله)
+  $("qiblaTitle").textContent = L("qiblaTitle");
+  document.querySelectorAll("#prayerSubtabs .prayer-subtab").forEach((b) => {
+    b.textContent = b.dataset.sub === "prayer" ? "🕐 " + L("prayerTitle") : "🧭 " + L("qiblaTitle");
+  });
   for (const [el, key] of Object.entries(tabs)) document.querySelector(`[data-tab="${el}"]`).textContent = L(key);
   $("btnToday").textContent = L("today");
   $("btnPrev").setAttribute("aria-label", L("prevMonth"));
@@ -228,14 +234,17 @@ function applyLang() {
   $("diffA").placeholder = L("dateExample");
   $("diffB").placeholder = L("dateExample");
   $("btnDiff").textContent = L("convertBtn");
-  document.querySelector("#tab-prayer h2").textContent = L("prayerTitle");
-  document.querySelector("#tab-qibla h2").textContent = L("qiblaTitle");
-  document.querySelector("#tab-search h2").textContent = L("searchTitle");
+  // ارقامِ ورودی‌های موجود هم با زبانِ تازه بازنویسی شوند
+  ["convY", "convM", "convD", "diffA", "diffB"].forEach((id) => {
+    const el = $(id);
+    const raw = enDigits(el.value).replace(/[^\d/]/g, "");
+    if (raw) el.value = D(raw);
+  });
+  document.querySelector("#prayerTitle").textContent = L("prayerTitle");
+  $("qiblaTitle").textContent = L("qiblaTitle");
+  $("searchTitle").textContent = L("searchTitle");
   $("searchInput").placeholder = L("searchPlaceholder");
   $("btnGps").querySelector("span").textContent = L("myLocation");
-  $("notesTitle").textContent = L("myNotes");
-  $("noteInput").placeholder = L("notePlaceholder");
-  document.querySelector(".note-repeat span").textContent = L("yearly");
   $("meTitle").textContent = L("monthEventsTitle");
   // سرصفحه‌های ثابتِ کارت به کارت
   const feeStatics = { feeTitle: "feeTitle", feeSub: "feeSub", feeS1: "feeS1", feeS2: "feeS2", feeS3: "feeS3", feeS4: "feeS4", feeS4sub: "feeS4sub", feeS5: "feeS5", feeS5p1: "feeS5p1", feeS5p2: "feeS5p2", feeAmountLabel: "feeAmountLabel", thRow: "thRow", thService: "thService", thCat: "thCat", thType: "thType", thFee: "thFee" };
@@ -249,7 +258,7 @@ function applyLang() {
     b.textContent = L(b.dataset.f === "all" ? "feeSvcAll" : b.dataset.f === "fixed" ? "feeSvcFixed" : "feeSvcDep");
   });
   const fv = document.getElementById("footerVersion");
-  if (fv) fv.textContent = "v0.7.0";
+  if (fv) fv.textContent = "v0.7.1";
   updateLiteratureLang(state.lang, D);
   // تنظیمات
   const dlg = $("settingsDlg");
@@ -300,8 +309,8 @@ function renderMonth() {
   // شبکه
   const cal = $("calendar");
   cal.innerHTML = "";
-  const oneNotes = store("notes", {});
-  const yrNotes = store("notesYearly", {});
+  // روزهایی که یادداشتِ مرتبط دارند (از اپِ یادداشت)
+  const noteDays = new Set(store("notesV2", []).flatMap((n) => [n.jdn, n.createdJdn].filter(Boolean)));
   const wdRow = document.createElement("div");
   wdRow.className = "cal-weekdays";
   const wdNames = state.lang === "fa" ? ["ش","ی","د","س","چ","پ","ج"] : ["Sa","Su","Mo","Tu","We","Th","Fr"];
@@ -337,7 +346,7 @@ function renderMonth() {
       sub.textContent = others.map((x) => D(x)).join(" · ");
       btn.appendChild(sub);
       if (cell.occ.length && !cell.other) btn.title = cell.occ.map((o) => (state.lang === "fa" ? o.fa : o.en)).join("، ");
-      if (oneNotes[cell.jdn] || yrNotes[`${cell.jalali.m}-${cell.jalali.d}`]) btn.classList.add("has-note");
+      if (noteDays.has(cell.jdn)) btn.classList.add("has-note");
       row.appendChild(btn);
     }
     cal.appendChild(row);
@@ -414,48 +423,6 @@ function renderDayPanel() {
   ];
   $("dayMeta").innerHTML = chips.map((c) => `<span class="meta-chip">${c}</span>`).join("");
 
-  renderNotes(cell);
-}
-
-/* ─── یادداشت‌های شخصی ─── */
-
-function notesFor(cell) {
-  const notes = store("notes", {});
-  const one = notes[String(cell.jdn)] || [];
-  const yearly = store("notesYearly", {});
-  const yk = `${cell.jalali.m}-${cell.jalali.d}`;
-  const yr = yearly[yk] || [];
-  return [
-    ...one.map((n) => ({ ...n, jdn: cell.jdn, key: String(cell.jdn), yearly: false })),
-    ...yr.map((n) => ({ ...n, jdn: cell.jdn, key: yk, yearly: true })),
-  ];
-}
-
-function renderNotes(cell) {
-  const list = $("noteList");
-  const notes = notesFor(cell);
-  if (!notes.length) {
-    list.innerHTML = `<li class="empty-note" style="background:none;border:none">${L("noNotes")}</li>`;
-    return;
-  }
-  list.innerHTML = "";
-  for (const n of notes) {
-    const li = document.createElement("li");
-    li.innerHTML = `<span>${escapeHtml(n.text)}${n.yearly ? ` <span class="meta-chip">${L("yearly")}</span>` : ""}</span>`;
-    const del = document.createElement("button");
-    del.className = "note-del";
-    del.textContent = "×";
-    del.addEventListener("click", () => {
-      const storeKey = n.yearly ? "notesYearly" : "notes";
-      const m = store(storeKey, {});
-      delete m[n.key];
-      save(storeKey, m);
-      renderMonth();
-      renderDayPanel();
-    });
-    li.appendChild(del);
-    list.appendChild(li);
-  }
 }
 
 function escapeHtml(s) {
@@ -803,14 +770,6 @@ function bindEvents() {
 
   // تبدیل
   $("btnConvert").addEventListener("click", doConvert);
-  $("convCal").addEventListener("change", () => {
-    const cell = state.dayCell || state.today;
-    const key = $("convCal").value === "greg" ? "greg" : $("convCal").value === "hijri" ? "hijri" : "jalali";
-    $("convY").value = cell[key].y;
-    $("convM").value = cell[key].m;
-    $("convD").value = cell[key].d;
-    doConvert();
-  });
   $("btnDiff").addEventListener("click", doDiff);
   ["convY", "convM", "convD"].forEach((id) => $(id).addEventListener("keydown", (e) => e.key === "Enter" && doConvert()));
 
@@ -891,23 +850,41 @@ function bindEvents() {
     renderAll();
   });
 
-  // یادداشت
-  $("noteForm").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const text = $("noteInput").value.trim();
-    if (!text) return;
-    const cell = state.dayCell;
-    const yearly = $("noteRepeat").checked;
-    const storeKey = yearly ? "notesYearly" : "notes";
-    const key = yearly ? `${cell.jalali.m}-${cell.jalali.d}` : String(cell.jdn);
-    const map = store(storeKey, {});
-    (map[key] = map[key] || []).push({ text });
-    save(storeKey, map);
-    $("noteInput").value = "";
-    $("noteRepeat").checked = false;
-    renderMonth();
-    renderDayPanel();
+  // زیرتب‌های اوقات شرعی / قبله
+  $("prayerSubtabs").addEventListener("click", (e) => {
+    const b = e.target.closest(".prayer-subtab");
+    if (!b) return;
+    document.querySelectorAll("#prayerSubtabs .prayer-subtab").forEach((x) => x.classList.toggle("active", x === b));
+    document.querySelectorAll("#tab-prayer .prayer-sub").forEach((x) => x.classList.toggle("active", x.id === `sub-${b.dataset.sub}`));
   });
+
+  // ارقامِ زندهٔ ورودی‌های تبدیل تاریخ (فارسی در فارسی، لاتین در انگلیسی)
+  const liveDigits = (el) => {
+    el.addEventListener("input", () => {
+      const raw = enDigits(el.value).replace(/[^\d/]/g, "");
+      const pos = el.value.length; // ساده: انتهای ورودی
+      el.value = raw ? D(raw) : "";
+    });
+  };
+  ["convY", "convM", "convD", "diffA", "diffB"].forEach((id) => liveDigits($(id)));
+
+  // پیش‌پرکردنِ تبدیل با تاریخِ امروزِ تقویمِ فعال
+  const prefillConvert = () => {
+    const cell = state.dayCell || state.today;
+    const key = $("convCal").value === "greg" ? "greg" : $("convCal").value === "hijri" ? "hijri" : "jalali";
+    $("convY").value = D(cell[key].y);
+    $("convM").value = D(cell[key].m);
+    $("convD").value = D(cell[key].d);
+  };
+  prefillConvert();
+  doConvert();
+  $("convCal").addEventListener("change", () => {
+    prefillConvert();
+    doConvert();
+  });
+
+  // تغییرِ یادداشت‌ها → نقطه‌های تقویم
+  document.addEventListener("calendi:notes", () => renderMonth());
 
   // hash
   window.addEventListener("hashchange", () => {

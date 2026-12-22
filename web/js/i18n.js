@@ -68,7 +68,7 @@ export function num(lang, n) {
 
 export const STRINGS = {
   fa: {
-    brandTag: "تقویمِ فارسیِ دقیق",
+    brandTag: "تقویمِ فارسیِ",
     tabCalendar: "تقویم",
     tabConvert: "تبدیل تاریخ",
     tabCalc: "ماشین حساب",
@@ -99,10 +99,6 @@ export const STRINGS = {
     jdn: "عدد ژولینی",
     shareCopied: "آدرس روز کپی شد",
     shareTextCopied: "متن تاریخ کپی شد",
-    myNotes: "یادداشت‌های من",
-    notePlaceholder: "یادداشت یا رویداد این روز… (Enter)",
-    yearly: "هر سال",
-    noNotes: "یادداشتی برای این روز نیست.",
     convertBtn: "تبدیل",
     fromCalendar: "تقویم مبدأ",
     year: "سال",
@@ -266,7 +262,14 @@ export const STRINGS = {
     notesImportBad: "پروندهٔ پشتیبان معتبر نیست",
     notesNoPins: "یادداشتی یافت نشد",
     notesModified: "ویرایشِ {v}",
+    notesModified2: "ویرایش",
     notesCreated: "ساخته‌شده",
+    notesWords: "{v} واژه",
+    notesTagsHint: "برچسب‌ها… (با ویرگول جدا کنید)",
+    notesDatePlaceholder: "تاریخِ مرتبط (شمسی) — مثلاً ۱۴۰۵/۱۰/۱",
+    notesDateBad: "قالب نادرست است — مثال: ۱۴۰۵/۱۰/۱",
+    notesDateToday: "امروز",
+    notesDateClear: "حذف تاریخ",
 
     /* ─── شخصی‌سازی ─── */
     prTitle: "🎨 شخصی‌سازیِ کلندی",
@@ -491,7 +494,8 @@ export const STRINGS = {
     /* ادبیات (برای سازگاری) */
     litSectionTitle: "پنج بزرگِ ادبِ فارسی",
     litFiveTitle: "پنج بزرگِ ادبِ فارسی",
-    litFiveSubtitle: "از هر شاعر یک نمونه — با «نمونهٔ دیگر» بچرخانید و با «خواندنِ کامل» متنِ تمام را ببینید",
+    litFiveSubtitle: "شعرِ کاملِ هر شاعر با تفسیر — با «نمونهٔ دیگر» بچرخانید و از فهرستِ هر شاعر انتخاب کنید",
+    litTafsir: "تفسیر",
     litSample: "نمونهٔ",
     litOf: "از",
     litShahnameh: "شاهنامهٔ امروز",
@@ -512,7 +516,7 @@ export const STRINGS = {
     litAnotherPoem: "یک شعر دیگر",
   },
   en: {
-    brandTag: "The precise Persian calendar",
+    brandTag: "Persian Calendar",
     tabCalendar: "Calendar",
     tabConvert: "Date Converter",
     tabCalc: "Calculator",
@@ -543,10 +547,6 @@ export const STRINGS = {
     jdn: "Julian Day Number",
     shareCopied: "Day link copied",
     shareTextCopied: "Date text copied",
-    myNotes: "My notes",
-    notePlaceholder: "Note or event for this day… (Enter)",
-    yearly: "Yearly",
-    noNotes: "No notes for this day.",
     convertBtn: "Convert",
     fromCalendar: "Source calendar",
     year: "Year",
@@ -710,7 +710,14 @@ export const STRINGS = {
     notesImportBad: "Not a valid backup file",
     notesNoPins: "No notes found",
     notesModified: "Edited {v}",
+    notesModified2: "edited",
     notesCreated: "Created",
+    notesWords: "{v} words",
+    notesTagsHint: "Tags… (comma separated)",
+    notesDatePlaceholder: "Linked date (Jalali) — e.g. 1405/10/1",
+    notesDateBad: "Invalid format — e.g. 1405/10/1",
+    notesDateToday: "Today",
+    notesDateClear: "Clear date",
 
     /* Personalize */
     prTitle: "🎨 Personalize Calendi",
@@ -935,7 +942,8 @@ export const STRINGS = {
     /* Literature (compat) */
     litSectionTitle: "Five Masters of Persian Poetry",
     litFiveTitle: "Five Masters of Persian Poetry",
-    litFiveSubtitle: "One sample from each master — spin with “Another sample”, read the full text with “Read all”",
+    litFiveSubtitle: "Each master’s complete poem with an interpretation — spin with “Another sample” or browse the list",
+    litTafsir: "Interpretation",
     litSample: "Sample",
     litOf: "of",
     litShahnameh: "Today's Shahnameh",
