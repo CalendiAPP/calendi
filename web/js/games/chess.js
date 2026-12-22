@@ -2,6 +2,7 @@
 // قواعد بازی با chess.js (BSD-2) و هوش مصنوعی minimax با هرس آلفا-بتا.
 
 import { renderLegend, clearBoard, delay, faNum } from "./ui.js";
+import { L } from "../i18n.js";
 
 const GLYPH = { p: "♟", n: "♞", b: "♝", r: "♜", q: "♛", k: "♚" };
 const FILES = "abcdefgh";
@@ -59,7 +60,7 @@ function negamax(chess, depth, alpha, beta) {
 
 export function startChess({ status, board, controls, legend }) {
   if (!window.Chess) {
-    status.textContent = "کتابخانهٔ شطرنج بارگیری نشد — اتصال را بررسی کنید.";
+    status.textContent = L("gChLibErr");
     return () => {};
   }
   const chess = new window.Chess();
@@ -73,8 +74,8 @@ export function startChess({ status, board, controls, legend }) {
 
   function drawLegend() {
     renderLegend(legend, [
-      { name: "شما (سپید ♔)", cls: "pl-white", me: true, turn: chess.turn() === "w" && !over },
-      { name: "کامپیوتر (سیاه ♚)", cls: "pl-black", me: false, turn: chess.turn() === "b" && !over },
+      { name: L("gChYou"), cls: "pl-white", me: true, turn: chess.turn() === "w" && !over },
+      { name: L("gChCpu"), cls: "pl-black", me: false, turn: chess.turn() === "b" && !over },
     ]);
   }
 
@@ -84,7 +85,7 @@ export function startChess({ status, board, controls, legend }) {
     if (over) {
       const btn = document.createElement("button");
       btn.className = "primary-btn";
-      btn.textContent = "بازی دوباره";
+      btn.textContent = L("gChPlayAgain");
       btn.onclick = () => startChess({ status, board, controls, legend });
       controls.appendChild(btn);
     }
@@ -137,11 +138,11 @@ export function startChess({ status, board, controls, legend }) {
     over = true;
     if (chess.in_checkmate()) {
       const loser = chess.turn();
-      update(loser === "b" ? "🏆 مات! شما بردید." : "💔 مات شدید — کامپیوتر برد.");
-    } else if (chess.in_stalemate()) update("🤝 پات — مساوی.");
-    else if (chess.in_threefold_repetition()) update("🤝 تکرار سه‌باره — مساوی.");
-    else if (chess.insufficient_material()) update("🤝 ماتریال ناکافی — مساوی.");
-    else update("🤝 مساوی.");
+      update(loser === "b" ? L("gChWin") : L("gChLose"));
+    } else if (chess.in_stalemate()) update(L("gChStale"));
+    else if (chess.in_threefold_repetition()) update(L("gChThree"));
+    else if (chess.insufficient_material()) update(L("gChInsuff"));
+    else update(L("gChDraw"));
     drawLegend();
     return true;
   }
@@ -154,7 +155,7 @@ export function startChess({ status, board, controls, legend }) {
     drawLegend();
     if (gameOverCheck()) return;
     busy = true;
-    update("کامپیوتر فکر می‌کند…");
+    update(L("gChThinking"));
     await delay(300);
     const ai = bestMove(chess, depth);
     if (ai) {
@@ -163,7 +164,7 @@ export function startChess({ status, board, controls, legend }) {
     }
     busy = false;
     drawLegend();
-    if (!gameOverCheck()) update("نوبت شما — مهرهٔ سپید را بزنید");
+    if (!gameOverCheck()) update(L("gChYourTurn"));
   }
 
   board.onclick = (e) => {
@@ -176,8 +177,8 @@ export function startChess({ status, board, controls, legend }) {
   controls.innerHTML = "";
   const hard = document.createElement("button");
   hard.className = "ghost-btn";
-  hard.textContent = "کامپیوتر قوی‌تر";
-  hard.onclick = () => { depth = depth === 2 ? 3 : 2; hard.textContent = depth === 2 ? "کامپیوتر قوی‌تر" : "کامپیوتر عادی"; };
+  hard.textContent = L("gChStronger");
+  hard.onclick = () => { depth = depth === 2 ? 3 : 2; hard.textContent = depth === 2 ? L("gChStronger") : L("gChWeaker"); };
   controls.appendChild(hard);
 
   render();
