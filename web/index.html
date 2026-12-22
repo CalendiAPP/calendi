@@ -65,6 +65,7 @@
       <button data-tab="convert" class="tab">تبدیل تاریخ</button>
       <button data-tab="calc" class="tab">ماشین حساب</button>
       <button data-tab="fee" class="tab">کارت به کارت</button>
+      <button data-tab="unit" class="tab">تبدیل واحد</button>
       <button data-tab="prayer" class="tab">اوقات شرعی</button>
       <button data-tab="lit" class="tab">ادبیات</button>
       <button data-tab="games" class="tab">بازی‌ها</button>
@@ -233,6 +234,30 @@
             <h3 id="feeS5">۰۵ · دربارهٔ داده‌ها</h3>
             <p id="feeS5p1">مبنای نرخ‌ها، جدولِ رسمیِ ۷۶ ردیفیِ «کارمزد خدمات بانکی الکترونیکی» بانک مرکزی در سال ۱۴۰۵ است؛ گزارش‌های راه‌پرداخت برای توضیح نرخ‌ها و سقف‌ها استفاده شده‌اند. آخرین بازبینیِ داده‌ها: ۲۹ مرداد ۱۴۰۵.</p>
             <p class="fee-warn" id="feeS5p2">⚠️ این ابزار راهنماست و جایگزینِ اعلامِ نرخِ نهاییِ بانک در لحظهٔ انجامِ تراکنش نیست. همهٔ اعداد به تومان نمایش داده شده‌اند.</p>
+          </div>
+        </section>
+      </section>
+
+      <!-- ─── تبدیل واحد ─── -->
+      <section id="tab-unit" class="panel">
+        <section class="unit card-panel" aria-label="تبدیل واحد">
+          <h2 class="lit-title" id="unitTitle">📐 تبدیل واحد</h2>
+          <p class="fee-sub" id="unitSub">هر کمیت را به هر واحدی تبدیل کنید — از متر و مثقال تا گیگابایت و سال نوری.</p>
+          <div id="unitCats" class="unit-cats"></div>
+          <div class="unit-main">
+            <div class="unit-row">
+              <div class="field"><label id="unitFromLbl">از</label><select id="unitFrom"></select></div>
+              <button id="unitSwap" class="icon-btn unit-swap" title="جابه‌جایی واحد‌ها">⇄</button>
+              <div class="field"><label id="unitToLbl">به</label><select id="unitTo"></select></div>
+            </div>
+            <div class="unit-amt">
+              <label for="unitAmount" id="unitAmountLbl">مقدار</label>
+              <input id="unitAmount" type="text" inputmode="decimal" autocomplete="off" value="۱" />
+            </div>
+            <div id="unitResult" class="unit-result"></div>
+            <h3 id="unitAllTitle" class="unit-all-title">همهٔ تبدیل‌ها</h3>
+            <div id="unitAll" class="unit-all"></div>
+            <p class="unit-note" id="unitNote">واحدهای سنتی (من، سیر، خروار) بر پایهٔ استانداردِ رایجِ بازارِ ایران است: من = ۳ کیلوگرم.</p>
           </div>
         </section>
       </section>
