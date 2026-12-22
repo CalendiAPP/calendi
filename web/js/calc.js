@@ -1,17 +1,19 @@
-// ═══ کلندی — ماشین حساب v0.6 ═══
-// سه حالت: ساده، مهندسی و نمودارِ مهندسی.
+// ═══ کلندی — ماشین حساب v0.7 ═══
+// سه حالت: ساده، مهندسی و نمودارِ مهندسی — دو‌زبانه (fa/en).
 // پارسر عبارت (shunting-yard): توابع، ثابت‌ها، فاکتوریل، درصد (پسوند ÷۱۰۰)،
 // توان، ضربِ ضمنی (2x، 2sin(x)‎)، unary منفی، پرانتز.
 // نمودار: canvas با پن/زوم (درگ، چرخ، پینچ)، trace نقطه‌ای، شبکهٔ تطبیقی.
 
-const FA = (s) => String(s).replace(/[0-9]/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[d]);
-const EN = (s) => String(s).replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+import { L, getLang, D, faDigits, enDigits } from "./i18n.js";
+
+const EN = (s) => enDigits(s);
+const FA = (s) => faDigits(s);
 const fmtNum = (n) => {
   if (isNaN(n)) return "—";
   if (!isFinite(n)) return "∞";
-  if (Math.abs(n) >= 1e15 || (Math.abs(n) < 1e-9 && n !== 0)) return FA(n.toExponential(6).replace(/e\+?(-?)(\d+)/, "×10^$1$2"));
+  if (Math.abs(n) >= 1e15 || (Math.abs(n) < 1e-9 && n !== 0)) return D(n.toExponential(6).replace(/e\+?(-?)(\d+)/, "×10^$1$2"));
   const r = Math.round(n * 1e10) / 1e10;
-  return FA(String(r));
+  return D(String(r));
 };
 
 /* ─── پارسر: عبارت → RPN ─── */
@@ -34,7 +36,7 @@ function tokenize(src) {
       let j = i;
       while (j < src.length && /[0-9.]/.test(src[j])) j++;
       const v = parseFloat(src.slice(i, j));
-      if (isNaN(v)) throw new Error("عدد نامعتبر");
+      if (isNaN(v)) throw { code: "calcErrNumber" };
       toks.push({ t: "num", v });
       i = j;
       continue;
@@ -47,13 +49,13 @@ function tokenize(src) {
       else if (w in CONSTS) toks.push({ t: "num", v: CONSTS[w], sym: w });
       else if (w === "x") toks.push({ t: "var" });
       else if (w === "ans") toks.push({ t: "ans" });
-      else throw new Error("نشنناختنی: " + w);
+      else throw { code: "calcErrUnknown", vars: { v: w } };
       i = j;
       continue;
     }
     if ("+-*/^()!".includes(c)) { toks.push({ t: c }); i++; continue; }
     if (c === "%") { toks.push({ t: "pct" }); i++; continue; }
-    throw new Error("نویسهٔ نامعتبر: " + c);
+    throw { code: "calcErrChar", vars: { v: c } };
   }
   return toks;
 }
@@ -68,7 +70,7 @@ function parseToRPN(toks) {
   for (const tk of toks) {
     if (tk.t === "num" || tk.t === "var" || tk.t === "ans" || tk.t === "pct") {
       if (tk.t === "pct") {
-        if (!afterOperand()) throw new Error("جای % نامعتبر");
+        if (!afterOperand()) throw { code: "calcErrPct" };
         out.push({ t: "pct" });
         prevT = "!";
         continue;
@@ -86,12 +88,12 @@ function parseToRPN(toks) {
       prevT = "(";
     } else if (tk.t === ")") {
       while (ops.length && ops[ops.length - 1].t !== "(") out.push(ops.pop());
-      if (!ops.length) throw new Error("پرانتز ناهماهنگ");
+      if (!ops.length) throw { code: "calcErrParen" };
       ops.pop();
       if (ops.length && ops[ops.length - 1].t === "func") out.push(ops.pop());
       prevT = ")";
     } else if (tk.t === "!") {
-      if (!afterOperand()) throw new Error("جای ! نامعتبر");
+      if (!afterOperand()) throw { code: "calcErrFact" };
       out.push({ t: "fact" });
       prevT = "!";
     } else { // عملگر + - * / ^
@@ -113,7 +115,7 @@ function parseToRPN(toks) {
   }
   while (ops.length) {
     const o = ops.pop();
-    if (o.t === "(") throw new Error("پرانتز ناهماهنگ");
+    if (o.t === "(") throw { code: "calcErrParen" };
     out.push(o);
   }
   return out;
@@ -134,26 +136,26 @@ function evalRPN(rpn, { x = 0, ans = 0, deg = true } = {}) {
     else if (tk.t === "ans") st.push(ans);
     else if (tk.t === "pct") {
       const a = st.pop();
-      if (a === undefined) throw new Error("عبارت ناقص");
+      if (a === undefined) throw { code: "calcErrIncomplete" };
       st.push(a / 100);
     } else if (tk.t === "fact") {
       const a = st.pop();
-      if (a === undefined) throw new Error("عبارت ناقص");
+      if (a === undefined) throw { code: "calcErrIncomplete" };
       st.push(fact(a));
     } else if (tk.t === "func") {
       const a = st.pop();
-      if (a === undefined) throw new Error("عبارت ناقص");
+      if (a === undefined) throw { code: "calcErrIncomplete" };
       const v = ["sin", "cos", "tan"].includes(tk.v) ? rad(a) : a;
       st.push(FUNCS[tk.v](v));
     } else {
       if (tk.v === "u") {
         const a = st.pop();
-        if (a === undefined) throw new Error("عبارت ناقص");
+        if (a === undefined) throw { code: "calcErrIncomplete" };
         st.push(-a);
         continue;
       }
       const b = st.pop(), a = st.pop();
-      if (a === undefined || b === undefined) throw new Error("عبارت ناقص");
+      if (a === undefined || b === undefined) throw { code: "calcErrIncomplete" };
       if (tk.v === "+") st.push(a + b);
       else if (tk.v === "-") st.push(a - b);
       else if (tk.v === "*") st.push(a * b);
@@ -161,7 +163,7 @@ function evalRPN(rpn, { x = 0, ans = 0, deg = true } = {}) {
       else if (tk.v === "^") st.push(Math.pow(a, b));
     }
   }
-  if (st.length !== 1) throw new Error("عبارت ناقص");
+  if (st.length !== 1) throw { code: "calcErrIncomplete" };
   return st[0];
 }
 
@@ -170,6 +172,8 @@ export function evalExpr(src, opts = {}) {
 }
 
 /* ─── رابط ─── */
+
+const errText = (e) => (e && e.code ? L(e.code, e.vars) : String((e && e.message) || e));
 
 export function initCalc() {
   const root = document.getElementById("tab-calc");
@@ -182,10 +186,11 @@ export function initCalc() {
   let history = [];
   try { history = JSON.parse(localStorage.getItem(HKEY) || "[]"); } catch {}
   const el = (id) => document.getElementById(id);
-  const faToEn = (s) => EN(s);
+  const key = (d) => (getLang() === "fa" ? FA(d) : d);
 
   function render() {
-    const modes = [["simple", "ساده", "🧮"], ["sci", "مهندسی", "🔬"], ["graph", "نمودار", "📈"]];
+    document.getElementById("calcTitle").textContent = L("calcTitle");
+    const modes = [["simple", L("calcModeSimple"), "🧮"], ["sci", L("calcModeSci"), "🔬"], ["graph", L("calcModeGraph"), "📈"]];
     el("calcModes").innerHTML = modes.map(([k, lbl, ic]) =>
       `<button class="calc-mode${mode === k ? " on" : ""}" data-mode="${k}">${ic} ${lbl}</button>`).join("");
     el("calcKeypad").style.display = mode === "graph" ? "none" : "";
@@ -193,22 +198,23 @@ export function initCalc() {
     el("calcGraph").style.display = mode === "graph" ? "" : "none";
     if (mode === "graph") renderGraphPanel();
     else renderKeypad();
+    updateDisplay();
   }
 
   function renderKeypad() {
     const simple = [
       ["C", "fn danger", "C"], ["⌫", "fn danger", "⌫"], ["%", "op", "%"], ["÷", "op", "/"],
-      ["۷", "", "7"], ["۸", "", "8"], ["۹", "", "9"], ["×", "op", "*"],
-      ["۴", "", "4"], ["۵", "", "5"], ["۶", "", "6"], ["−", "op", "-"],
-      ["۱", "", "1"], ["۲", "", "2"], ["۳", "", "3"], ["+", "op", "+"],
-      ["±", "fn", "±"], ["۰", "", "0"], [".", "", "."], ["=", "eq", "="],
+      [key("7"), "", "7"], [key("8"), "", "8"], [key("9"), "", "9"], ["×", "op", "*"],
+      [key("4"), "", "4"], [key("5"), "", "5"], [key("6"), "", "6"], ["−", "op", "-"],
+      [key("1"), "", "1"], [key("2"), "", "2"], [key("3"), "", "3"], ["+", "op", "+"],
+      ["±", "fn", "±"], [key("0"), "", "0"], [".", "", "."], ["=", "eq", "="],
     ];
     const sci = [
-      ["Deg/Rad", "fn w2", "angle"], ["(", "fn", "("], [")", "fn", ")"], ["C", "fn danger", "C"], ["⌫", "fn danger", "⌫"], ["÷", "op", "/"],
-      ["x!", "fn", "!"], ["x²", "fn", "^2"], ["xʸ", "fn", "^"], ["۷", "", "7"], ["۸", "", "8"], ["۹", "", "9"], ["×", "op", "*"],
-      ["π", "fn", "pi"], ["e", "fn", "e"], ["√", "fn", "sqrt("], ["۴", "", "4"], ["۵", "", "5"], ["۶", "", "6"], ["−", "op", "-"],
-      ["sin", "fn", "sin("], ["cos", "fn", "cos("], ["tan", "fn", "tan("], ["۱", "", "1"], ["۲", "", "2"], ["۳", "", "3"], ["+", "op", "+"],
-      ["ln", "fn", "ln("], ["log", "fn", "log("], ["1/x", "fn", "^-1"], ["±", "fn", "±"], ["۰", "", "0"], [".", "", "."], ["=", "eq w2", "="],
+      [deg ? L("calcDegShort") : L("calcRadShort"), "fn w2", "angle"], ["(", "fn", "("], [")", "fn", ")"], ["C", "fn danger", "C"], ["⌫", "fn danger", "⌫"], ["÷", "op", "/"],
+      ["x!", "fn", "!"], ["x²", "fn", "^2"], ["xʸ", "fn", "^"], [key("7"), "", "7"], [key("8"), "", "8"], [key("9"), "", "9"], ["×", "op", "*"],
+      ["π", "fn", "pi"], ["e", "fn", "e"], ["√", "fn", "sqrt("], [key("4"), "", "4"], [key("5"), "", "5"], [key("6"), "", "6"], ["−", "op", "-"],
+      ["sin", "fn", "sin("], ["cos", "fn", "cos("], ["tan", "fn", "tan("], [key("1"), "", "1"], [key("2"), "", "2"], [key("3"), "", "3"], ["+", "op", "+"],
+      ["ln", "fn", "ln("], ["log", "fn", "log("], ["1/x", "fn", "^-1"], ["±", "fn", "±"], [key("0"), "", "0"], [".", "", "."], ["=", "eq w2", "="],
     ];
     const keys = mode === "sci" ? sci : simple;
     el("calcKeypad").innerHTML = `<div class="calc-keys ${mode === "sci" ? "sci" : "simple"}">` +
@@ -218,7 +224,7 @@ export function initCalc() {
 
   function updateDisplay(result, err) {
     const ex = el("calcExpr");
-    if (ex) ex.textContent = expr ? FA(expr).replace(/\*/g, "×").replace(/-/g, "−") : "۰";
+    if (ex) ex.textContent = expr ? D(expr).replace(/\*/g, "×").replace(/-/g, "−") : (getLang() === "fa" ? "۰" : "0");
     const r = el("calcResult");
     if (r) {
       if (err) { r.textContent = "⚠ " + err; r.className = "calc-result err"; }
@@ -228,11 +234,11 @@ export function initCalc() {
     const h = el("calcHistory");
     if (h) {
       h.innerHTML = history.slice(0, 12).map((it, i) =>
-        `<button class="calc-hist" data-hi="${i}" title="بازیابی"><span>${FA(it.e).replace(/\*/g, "×")}</span><b>${fmtNum(it.r)}</b></button>`).join("");
+        `<button class="calc-hist" data-hi="${i}" title="${L("calcHistTitle")}"><span>${D(it.e).replace(/\*/g, "×")}</span><b>${fmtNum(it.r)}</b></button>`).join("");
       h.style.display = history.length ? "" : "none";
     }
     const dg = el("calcDeg");
-    if (dg) { dg.style.display = mode === "sci" ? "" : "none"; dg.textContent = deg ? "حالت زاویه: درجه (Deg)" : "حالت زاویه: رادیان (Rad)"; }
+    if (dg) { dg.style.display = mode === "sci" ? "" : "none"; dg.textContent = L(deg ? "calcAngleDeg" : "calcAngleRad"); }
   }
 
   function press(act) {
@@ -240,7 +246,7 @@ export function initCalc() {
       if (act === "=") {
         if (!expr.trim()) return;
         const r = evalExpr(expr, { ans, deg });
-        if (isNaN(r)) throw new Error("نتیجهٔ تعریف‌نشده");
+        if (isNaN(r)) throw { code: "calcErrNaN" };
         history.unshift({ e: expr, r: isNaN(r) ? 0 : r });
         try { localStorage.setItem(HKEY, JSON.stringify(history.slice(0, 30))); } catch {}
         ans = r;
@@ -255,7 +261,7 @@ export function initCalc() {
       try { updateDisplay(evalExpr(expr, { ans, deg })); }
       catch { updateDisplay(); }
     } catch (e) {
-      updateDisplay(undefined, e.message);
+      updateDisplay(undefined, errText(e));
     }
   }
 
@@ -292,20 +298,20 @@ export function initCalc() {
         ${[0, 1, 2].map((i) => `
           <div class="gr-in g${i}">
             <span class="gr-dot${G.on[i] ? "" : " off"}" data-tg="${i}" title="روشن/خاموش"></span>
-            <input type="text" data-fi="${i}" value="${G.funcs[i]}" placeholder="f${FA(i + 1)}(x) = مثلاً sin(x)" spellcheck="false" autocomplete="off" />
+            <input type="text" data-fi="${i}" value="${G.funcs[i]}" placeholder="${L("calcGraphPlaceholder", { v: D(i + 1) })}" spellcheck="false" autocomplete="off" />
           </div>`).join("")}
         <div class="gr-ctrl">
-          <button id="grZoomIn" class="ghost-btn" title="بزرگ‌نمایی">＋</button>
-          <button id="grZoomOut" class="ghost-btn" title="کوچک‌نمایی">－</button>
-          <button id="grReset" class="ghost-btn">⟲ بازنشانی</button>
+          <button id="grZoomIn" class="ghost-btn" title="${L("calcGraphZoomIn")}">＋</button>
+          <button id="grZoomOut" class="ghost-btn" title="${L("calcGraphZoomOut")}">－</button>
+          <button id="grReset" class="ghost-btn">${L("calcGraphReset")}</button>
           <span id="grRange" class="gr-range"></span>
         </div>
         <div class="gr-presets">
-          ${["sin(x)", "x^2", "1/x", "sqrt(x)", "x^3-3x", "ln(x)", "sin(x)/x", "2sin(x)+cos(2x)"].map((f) => `<button class="gr-pre" data-pre="${f}">${FA(f)}</button>`).join("")}
+          ${["sin(x)", "x^2", "1/x", "sqrt(x)", "x^3-3x", "ln(x)", "sin(x)/x", "2sin(x)+cos(2x)"].map((f) => `<button class="gr-pre" data-pre="${f}">${D(f)}</button>`).join("")}
         </div>
       </div>
       <div class="gr-canvas-wrap"><canvas id="grCanvas"></canvas><div id="grTrace" class="gr-trace"></div></div>
-      <p class="gr-help">💡 با کشیدن جابه‌جا کنید؛ با چرخِ ماوس یا دو انگشت زوم کنید؛ با بردنِ نشانگر، مقدارِ نقطه را ببینید. فرمول‌ها: sin، cos، tan، ln، log، sqrt، abs، x، pi، e، !، ^.</p>`;
+      <p class="gr-help">${L("calcGraphHelp")}</p>`;
     gp.querySelectorAll("[data-fi]").forEach((inp) => {
       inp.addEventListener("input", () => { G.funcs[+inp.dataset.fi] = EN(inp.value); draw(); });
     });
@@ -400,9 +406,9 @@ export function initCalc() {
   }
   const fmtAxis = (v) => {
     const a = Math.abs(v);
-    if (a === 0) return "۰";
-    if (a >= 10000 || a < 0.01) return FA(v.toExponential(0).replace("+", ""));
-    return FA(+v.toFixed(4));
+    if (a === 0) return D(0);
+    if (a >= 10000 || a < 0.01) return D(v.toExponential(0).replace("+", ""));
+    return D(+v.toFixed(4));
   };
 
   function draw() {
@@ -488,7 +494,7 @@ export function initCalc() {
           if (isFinite(y)) {
             ctx.fillStyle = colors[i];
             ctx.beginPath(); ctx.arc(px, Y(y), 4.5, 0, 7); ctx.fill();
-            label += ` · f${FA(i + 1)} = ${fmtNum(y)}`;
+            label += ` · f${D(i + 1)} = ${fmtNum(y)}`;
             break;
           }
         } catch {}
@@ -496,9 +502,10 @@ export function initCalc() {
       if (tr) { tr.textContent = label; tr.style.display = ""; }
     } else if (tr) tr.style.display = "none";
     const rg = document.getElementById("grRange");
-    if (rg) rg.textContent = `x ∈ [${fmtNum(+G.xMin.toFixed(2))} ، ${fmtNum(+G.xMax.toFixed(2))}] · y ∈ [${fmtNum(+G.yMin.toFixed(2))} ، ${fmtNum(+G.yMax.toFixed(2))}]`;
+    if (rg) rg.textContent = `x ∈ [${fmtNum(+G.xMin.toFixed(2))} , ${fmtNum(+G.xMax.toFixed(2))}] · y ∈ [${fmtNum(+G.yMin.toFixed(2))} , ${fmtNum(+G.yMax.toFixed(2))}]`;
   }
 
   render();
   root.tabIndex = 0;
+  document.addEventListener("calendi:lang", () => render());
 }
