@@ -132,10 +132,11 @@ fn day_value(jdn: i64, hijri_offset: i32, today_jdn: Option<i64>, other: bool) -
         GREGORIAN_MONTHS_EN[(g.month - 1) as usize],
         g.year
     );
+    // ترتیبِ درستِ تاریخِ هجری در فارسی: «۱۳ رجب ۱۴۴۸» (روز، ماه، سال)
     let hijri_fa = format!(
         "{} {} {}",
-        HIJRI_MONTHS_FA[(h.month - 1) as usize],
         to_persian_digits(&h.day.to_string()),
+        HIJRI_MONTHS_FA[(h.month - 1) as usize],
         to_persian_digits(&h.year.to_string())
     );
 
