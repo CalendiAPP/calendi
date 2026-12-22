@@ -2,11 +2,14 @@
 // تمام محاسبات توسط هستهٔ Rust (WASM) انجام می‌شود؛ این فایل فقط رابط کاربری است.
 
 import init, { handle, core_version } from "../pkg/calendi_wasm.js";
-import { t, faDigits, enDigits, num } from "./i18n.js";
+import { t, faDigits, enDigits, num, D, setLang, getLang, setDigitsMode } from "./i18n.js";
 import { initLiterature, updateLiteratureLang } from "./literature.js";
 import { initCalc } from "./calc.js";
 import { initFeeCalc } from "./feecalc.js";
 import { initGames } from "./games/index.js";
+import { initWeather } from "./weather.js";
+import { initNotes } from "./notes.js";
+import { initPersonalize, applyVisualPrefs } from "./personalize.js";
 
 /* ─── ابزارها ─── */
 
@@ -65,7 +68,7 @@ function L(key, vars) {
 
 function dayNumber(cell) {
   const n = cell[state.cal === "greg" ? "greg" : state.cal === "hijri" ? "hijri" : "jalali"].d;
-  return state.lang === "fa" ? faDigits(n) : String(n);
+  return D(n);
 }
 
 function monthNames(cell) {
@@ -81,7 +84,7 @@ function monthNames(cell) {
 
 function fmtDates(cell) {
   const { jm, gm, hm } = monthNames(cell);
-  const n = (x) => (state.lang === "fa" ? faDigits(x) : String(x));
+  const n = (x) => D(x);
   return {
     jalali: `${n(cell.jalali.d)} ${jm} ${n(cell.jalali.y)}`,
     greg: `${n(cell.greg.d)} ${gm} ${n(cell.greg.y)}`,
@@ -115,7 +118,6 @@ async function boot() {
   // شهرها
   state.cities = api({ t: "cities" }).cities;
   fillCitySelect();
-
   // امروز (تاریخ محلی مرورگر)
   const now = new Date();
   state.today = api({ t: "convert", cal: "greg", y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() });
@@ -147,10 +149,30 @@ async function boot() {
 
   renderAll();
   // بخش ادبیات: داستانِ روزِ شاهنامه و غزلِ روزِ حافظ
-  initLiterature({ lang: state.lang, faDigits, todayJdn: state.todayJdn, t });
+  initLiterature({ lang: state.lang, faDigits: D, todayJdn: state.todayJdn, t });
   initCalc();
   initFeeCalc();
   initGames();
+  // آب‌و‌هوا، یادداشت‌ها و شخصی‌سازی (v0.7)
+  initWeather({ cities: state.cities, api });
+  initNotes({ api });
+  initPersonalize({
+    cities: state.cities,
+    getLang: () => state.lang,
+    getTheme: () => state.theme,
+    getCal: () => state.cal,
+    getOffset: () => state.hijriOffset,
+    getConvention: () => state.convention,
+    getCity: () => state.cityId,
+    setLanguage: (v) => { state.lang = v; save("lang", v); applyLang(); fillCitySelect(); renderAll(); },
+    setTheme: (v) => { state.theme = v; save("theme", v); applyTheme(); },
+    setCal: (v) => { state.cal = v; save("cal", v); const key = v === "greg" ? "greg" : v === "hijri" ? "hijri" : "jalali"; const cell = state.dayCell || state.today; state.y = cell[key].y; state.m = cell[key].m; document.querySelectorAll(".cal-chip").forEach((c) => c.classList.toggle("active", c.dataset.cal === v)); renderMonth(); renderDayPanel(); },
+    setOffset: (v) => { state.hijriOffset = v; save("hijriOffset", v); renderAll(); },
+    setConvention: (v) => { state.convention = v; save("convention", v); renderPrayer(); },
+    setCity: (v) => { state.cityId = v; state.gps = null; save("city", v); save("gps", null); fillCitySelect(); renderPrayer(); renderQibla(); },
+    refresh: () => { renderAll(); },
+    reset: () => { state.theme = "auto"; state.cal = "jalali"; state.hijriOffset = 0; state.convention = "tehran"; save("theme", "auto"); save("cal", "jalali"); save("hijriOffset", 0); save("convention", "tehran"); applyTheme(); renderAll(); },
+  });
   registerSW();
 }
 
@@ -174,13 +196,16 @@ function applyTheme() {
 window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", applyTheme);
 
 function applyLang() {
+  setLang(state.lang);
   document.documentElement.lang = state.lang;
   document.documentElement.dir = state.lang === "fa" ? "rtl" : "ltr";
   $("langLabel").textContent = state.lang === "fa" ? "EN" : "فا";
   $("brandTag").textContent = L("brandTag");
   document.querySelector(".brand-text strong").textContent = state.lang === "fa" ? "کلندی" : "Calendi";
+  // عنوان صفحه
+  document.title = state.lang === "fa" ? "کلندی | تقویم فارسی" : "Calendi | Persian Calendar";
   // زبانه‌ها و متن‌های ثابت
-  const tabs = { calendar: "tabCalendar", convert: "tabConvert", prayer: "tabPrayer", qibla: "tabQibla", search: "tabSearch", lit: "tabLit", games: "tabGames" };
+  const tabs = { calendar: "tabCalendar", convert: "tabConvert", calc: "tabCalc", fee: "tabFee", prayer: "tabPrayer", qibla: "tabQibla", search: "tabSearch", lit: "tabLit", games: "tabGames", weather: "tabWeather", notes: "tabNotes", personal: "tabPersonal" };
   for (const [el, key] of Object.entries(tabs)) document.querySelector(`[data-tab="${el}"]`).textContent = L(key);
   $("btnToday").textContent = L("today");
   $("btnPrev").setAttribute("aria-label", L("prevMonth"));
@@ -211,9 +236,21 @@ function applyLang() {
   $("notesTitle").textContent = L("myNotes");
   $("noteInput").placeholder = L("notePlaceholder");
   document.querySelector(".note-repeat span").textContent = L("yearly");
+  $("meTitle").textContent = L("monthEventsTitle");
+  // سرصفحه‌های ثابتِ کارت به کارت
+  const feeStatics = { feeTitle: "feeTitle", feeSub: "feeSub", feeS1: "feeS1", feeS2: "feeS2", feeS3: "feeS3", feeS4: "feeS4", feeS4sub: "feeS4sub", feeS5: "feeS5", feeS5p1: "feeS5p1", feeS5p2: "feeS5p2", feeAmountLabel: "feeAmountLabel", thRow: "thRow", thService: "thService", thCat: "thCat", thType: "thType", thFee: "thFee" };
+  for (const [id, key] of Object.entries(feeStatics)) {
+    const el = $(id);
+    if (el) el.textContent = L(key);
+  }
+  const svcSearch = $("feeSvcSearch");
+  if (svcSearch) svcSearch.placeholder = L("feeSvcSearch");
+  document.querySelectorAll(".fee-svc-filters button").forEach((b) => {
+    b.textContent = L(b.dataset.f === "all" ? "feeSvcAll" : b.dataset.f === "fixed" ? "feeSvcFixed" : "feeSvcDep");
+  });
   const fv = document.getElementById("footerVersion");
-  if (fv) fv.textContent = "v0.6.0";
-  updateLiteratureLang(state.lang, faDigits);
+  if (fv) fv.textContent = "v0.7.0";
+  updateLiteratureLang(state.lang, D);
   // تنظیمات
   const dlg = $("settingsDlg");
   dlg.querySelector("h2").textContent = L("settings");
@@ -249,13 +286,13 @@ function renderMonth() {
 
   // سربرگ ماه
   const monthName = state.lang === "fa" ? data.monthNameFa : data.monthNameEn;
-  $("monthTitle").textContent = `${monthName} ${state.lang === "fa" ? data.yearLabel : num(state.lang, data.y)}`;
+  $("monthTitle").textContent = `${monthName} ${state.lang === "fa" ? data.yearLabel : D(data.y)}`;
   const meta = [];
   const animal = state.lang === "fa" ? data.animalFa : data.animalEn;
   meta.push(`<span>${L("animalYear", { v: animal })}</span>`);
   const season = state.lang === "fa" ? data.seasonFa : data.seasonEn;
   meta.push(`<span>${L("season", { v: season })}</span>`);
-  meta.push(`<b>${L("holidaysInMonth", { v: num(state.lang, data.holidaysCount) })}</b>`);
+  meta.push(`<b>${L("holidaysInMonth", { v: D(data.holidaysCount) })}</b>`);
   const leap = state.lang === "fa" ? (data.leap[state.cal === "greg" ? "greg" : state.cal === "hijri" ? "hijri" : "jalali"] ? "کبیسه" : "غیر کبیسه") : (data.leap[state.cal] ? "leap year" : "common year");
   meta.push(`<span>${leap}</span>`);
   $("monthMeta").innerHTML = meta.join("");
@@ -297,7 +334,7 @@ function renderMonth() {
           : state.cal === "greg"
             ? [cell.jalali.d, cell.hijri.d]
             : [cell.jalali.d, cell.greg.d];
-      sub.textContent = others.map((x) => (state.lang === "fa" ? faDigits(x) : x)).join(" · ");
+      sub.textContent = others.map((x) => D(x)).join(" · ");
       btn.appendChild(sub);
       if (cell.occ.length && !cell.other) btn.title = cell.occ.map((o) => (state.lang === "fa" ? o.fa : o.en)).join("، ");
       if (oneNotes[cell.jdn] || yrNotes[`${cell.jalali.m}-${cell.jalali.d}`]) btn.classList.add("has-note");
@@ -333,7 +370,7 @@ function renderMonthEvents(data) {
       ? (r.kind === "holiday" ? "تعطیل رسمی" : r.kind === "lunar" ? "قمری" : r.kind === "world" ? "جهانی" : "مناسبت")
       : (r.kind === "holiday" ? "official holiday" : r.kind === "lunar" ? "lunar" : r.kind === "world" ? "world" : "occasion");
     return `<button class="me-row${r.holiday ? " hol" : ""}${r.today ? " now" : ""}" data-jdn="${r.jdn}">
-      <span class="me-day">${num(state.lang, r.d)}</span>
+      <span class="me-day">${D(r.d)}</span>
       <span class="me-text">${txt}</span>
       <span class="me-badge k-${r.kind}">${kindLabel}</span>
     </button>`;
@@ -346,7 +383,7 @@ function renderDayPanel() {
   const cell = api({ t: "day", jdn: state.selectedJdn, hijri_offset: state.hijriOffset, today_jdn: state.todayJdn });
   state.dayCell = cell;
   $("dayTitle").textContent = state.lang === "fa" ? cell.titleFa : cell.titleEn;
-  $("daySub").textContent = `${weekdayName(cell)} · ${L("jdn")}: ${num(state.lang, cell.jdn)}`;
+  $("daySub").textContent = `${weekdayName(cell)} · ${L("jdn")}: ${D(cell.jdn)}`;
 
   const f = fmtDates(cell);
   const rows = [
@@ -478,7 +515,7 @@ function doConvert() {
     <div class="result-box"><span>${L("gregDate")}</span><b>${f.greg}</b></div>
     <div class="result-box"><span>${L("hijriDate")}</span><b>${f.hijri}</b></div>
     <div class="result-box"><span>${L("weekday")}</span><b>${weekdayName(res)}</b></div>
-    <div class="result-box"><span>${L("jdn")}</span><b>${num(state.lang, res.jdn)}</b></div>
+    <div class="result-box"><span>${L("jdn")}</span><b>${D(res.jdn)}</b></div>
     ${nextHoliday.length ? `<div class="result-box"><span>${L("official")}</span><b>${state.lang === "fa" ? nextHoliday[0].fa : nextHoliday[0].en}</b></div>` : ""}
   `;
 }
@@ -509,9 +546,9 @@ function doDiff() {
     return;
   }
   box.innerHTML = `<div class="result-box">${L("diffResult", {
-    days: num(state.lang, days),
-    weeks: num(state.lang, (days / 7).toFixed(1)),
-    months: num(state.lang, (days / 30.44).toFixed(1)),
+    days: D(days),
+    weeks: D((days / 7).toFixed(1)),
+    months: D((days / 30.44).toFixed(1)),
   })}</div>`;
 }
 
@@ -551,7 +588,7 @@ function renderPrayer() {
   $("prayerTable").innerHTML = items
     .map(([k, key]) => {
       const fmt = res[`${k}Fmt`];
-      const shown = state.lang === "fa" ? faDigits(fmt) : fmt;
+      const shown = D(fmt);
       return `<div class="pt-cell${k === nextKey ? " next" : ""}"><span class="pt-name">${L(key)}${k === nextKey ? " · " + L("nextPrayer") : ""}</span><span class="pt-time">${shown}</span></div>`;
     })
     .join("");
@@ -566,8 +603,8 @@ function renderQibla() {
   const bearing = res.bearing;
   drawQiblaDial(bearing);
   $("qiblaInfo").innerHTML = `
-    <span>${L("qiblaBearing", { v: num(state.lang, Math.round(bearing)) })}</span>
-    <span>${L("qiblaDistance", { v: num(state.lang, Math.round(res.distanceKm)) })}</span>
+    <span>${L("qiblaBearing", { v: D(Math.round(bearing)) })}</span>
+    <span>${L("qiblaDistance", { v: D(Math.round(res.distanceKm)) })}</span>
   `;
 }
 
@@ -602,7 +639,7 @@ function drawQiblaDial(bearing) {
       <circle cx="${c}" cy="${c}" r="5" fill="var(--accent)" />
       <rect x="${kx - 7}" y="${ky - 7}" width="14" height="14" rx="3" fill="var(--accent)" stroke="var(--surface)" stroke-width="2" transform="rotate(${bearing} ${kx} ${ky})" />
     </g>
-    <text x="${c}" y="${c + r + 22}" text-anchor="middle" fill="var(--muted)" font-size="11">${num(state.lang, Math.round(bearing))}°</text>
+    <text x="${c}" y="${c + r + 22}" text-anchor="middle" fill="var(--muted)" font-size="11">${D(Math.round(bearing))}°</text>
   `;
   svg.dataset.bearing = bearing;
 }
@@ -650,7 +687,7 @@ function doSearch() {
         greg: ["ژانویه","فوریه","مارس","آوریل","مه","ژوئن","ژوئیه","اوت","سپتامبر","اکتبر","نوامبر","دسامبر"],
       };
       const month = monthsFa[r.cal][r.month - 1];
-      const dateChip = state.lang === "fa" ? `${faDigits(r.day)} ${month}` : `${month} ${r.day}`;
+      const dateChip = state.lang === "fa" ? `${D(r.day)} ${month}` : `${month} ${D(r.day)}`;
       btn.innerHTML = `<span>${state.lang === "fa" ? r.fa : r.en}${r.holiday ? " — " + L("official") : ""}</span><span class="sr-date">${dateChip}</span>`;
       btn.addEventListener("click", () => jumpToOccasion(r));
       li.appendChild(btn);

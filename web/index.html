@@ -70,6 +70,9 @@
       <button data-tab="search" class="tab">جست‌وجو</button>
       <button data-tab="lit" class="tab">ادبیات</button>
       <button data-tab="games" class="tab">بازی‌ها</button>
+      <button data-tab="weather" class="tab">آب‌و‌هوا</button>
+      <button data-tab="notes" class="tab">یادداشت</button>
+      <button data-tab="personal" class="tab">شخصی‌سازی</button>
     </nav>
 
     <main class="main">
@@ -163,7 +166,7 @@
       <!-- ─── ماشین حساب ─── -->
       <section id="tab-calc" class="panel" tabindex="0">
         <section class="calc card-panel" aria-label="ماشین حساب">
-          <h2 class="lit-title">🧮 ماشین حساب</h2>
+          <h2 class="lit-title" id="calcTitle">🧮 ماشین حساب</h2>
           <div id="calcModes" class="calc-modes"></div>
           <div id="calcDisplay" class="calc-display">
             <div id="calcExpr" class="calc-expr">۰</div>
@@ -179,14 +182,14 @@
       <!-- ─── محاسبهٔ کارت به کارت ─── -->
       <section id="tab-fee" class="panel">
         <section class="fee card-panel" aria-label="محاسبهٔ کارمزد کارت به کارت">
-          <h2 class="lit-title">💳 کارمزد کارت به کارت و خدمات بانکی — تعرفهٔ ۱۴۰۵</h2>
-          <p class="fee-sub">قبل از زدنِ دکمهٔ تأیید، کارمزدِ انتقال پول را دقیق حساب کنید. مبالغ، حداکثرِ نرخِ مصوب‌اند؛ بانک‌ها می‌توانند تا ۳۰٪ تخفیف بدهند.</p>
+          <h2 class="lit-title" id="feeTitle">💳 کارمزد کارت به کارت و خدمات بانکی — تعرفهٔ ۱۴۰۵</h2>
+          <p class="fee-sub" id="feeSub">قبل از زدنِ دکمهٔ تأیید، کارمزدِ انتقال پول را دقیق حساب کنید. مبالغ، حداکثرِ نرخِ مصوب‌اند؛ بانک‌ها می‌توانند تا ۳۰٪ تخفیف بدهند.</p>
 
           <div class="fee-sec">
-            <h3>۰۱ · محاسبهٔ کارمزد</h3>
+            <h3 id="feeS1">۰۱ · محاسبهٔ کارمزد</h3>
             <div id="feeMethods" class="fee-methods"></div>
             <div class="fee-amt">
-              <label for="feeAmount">مبلغ تراکنش (تومان)</label>
+              <label for="feeAmount" id="feeAmountLabel">مبلغ تراکنش (تومان)</label>
               <input id="feeAmount" type="text" inputmode="numeric" autocomplete="off" value="۵۰۰٬۰۰۰" />
               <input id="feeSlider" type="range" min="1000" max="15000000" step="1000" value="500000" />
               <div id="feeQuick" class="fee-quick"></div>
@@ -197,19 +200,19 @@
           <div id="feeCompare" class="fee-sec fee-compare"></div>
 
           <div class="fee-sec">
-            <h3>۰۲ · سقف‌های ۱۴۰۵</h3>
+            <h3 id="feeS2">۰۲ · سقف‌های ۱۴۰۵</h3>
             <div id="feeHolders" class="fee-holders"></div>
             <div id="feeCaps"></div>
           </div>
 
           <div class="fee-sec">
-            <h3>۰۳ · تعرفه‌های ثابتِ پرکاربرد</h3>
+            <h3 id="feeS3">۰۳ · تعرفه‌های ثابتِ پرکاربرد</h3>
             <div id="feeFixed" class="fee-fixed"></div>
           </div>
 
           <div class="fee-sec">
-            <h3>۰۴ · مرجعِ کامل — ۷۶ خدمتِ بانک مرکزی</h3>
-            <p class="fee-sub">مبلغ‌های جدولِ رسمی از ریال به تومان تبدیل شده‌اند؛ خدماتِ درصدی، پله‌ای یا فرمولی با برچسب «وابسته به مبلغ» مشخص شده‌اند.</p>
+            <h3 id="feeS4">۰۴ · مرجعِ کامل — ۷۶ خدمتِ بانک مرکزی</h3>
+            <p class="fee-sub" id="feeS4sub">مبلغ‌های جدولِ رسمی از ریال به تومان تبدیل شده‌اند؛ خدماتِ درصدی، پله‌ای یا فرمولی با برچسب «وابسته به مبلغ» مشخص شده‌اند.</p>
             <div class="fee-svc-bar">
               <input id="feeSvcSearch" type="search" placeholder="جست‌وجوی خدمت یا شمارهٔ ردیف…" />
               <div class="fee-svc-filters">
@@ -221,7 +224,7 @@
             <div id="feeSvcCount" class="fee-svc-count"></div>
             <div class="fee-svc-wrap">
               <table class="fee-svc">
-                <thead><tr><th>ردیف</th><th>خدمت</th><th>دسته</th><th>نوع نرخ</th><th>کارمزد مصوب (تومان)</th></tr></thead>
+                <thead><tr><th id="thRow">ردیف</th><th id="thService">خدمت</th><th id="thCat">دسته</th><th id="thType">نوع نرخ</th><th id="thFee">کارمزد مصوب (تومان)</th></tr></thead>
                 <tbody id="feeSvcBody"></tbody>
               </table>
             </div>
@@ -230,9 +233,9 @@
           <div id="feeChanges" class="fee-sec"></div>
 
           <div class="fee-sec fee-src">
-            <h3>۰۵ · دربارهٔ داده‌ها</h3>
-            <p>مبنای نرخ‌ها، جدولِ رسمیِ ۷۶ ردیفیِ «کارمزد خدمات بانکی الکترونیکی» بانک مرکزی در سال ۱۴۰۵ است؛ گزارش‌های راه‌پرداخت برای توضیح نرخ‌ها و سقف‌ها استفاده شده‌اند. آخرین بازبینیِ داده‌ها: ۲۹ مرداد ۱۴۰۵.</p>
-            <p class="fee-warn">⚠️ این ابزار راهنماست و جایگزینِ اعلامِ نرخِ نهاییِ بانک در لحظهٔ انجامِ تراکنش نیست. همهٔ اعداد به تومان نمایش داده شده‌اند.</p>
+            <h3 id="feeS5">۰۵ · دربارهٔ داده‌ها</h3>
+            <p id="feeS5p1">مبنای نرخ‌ها، جدولِ رسمیِ ۷۶ ردیفیِ «کارمزد خدمات بانکی الکترونیکی» بانک مرکزی در سال ۱۴۰۵ است؛ گزارش‌های راه‌پرداخت برای توضیح نرخ‌ها و سقف‌ها استفاده شده‌اند. آخرین بازبینیِ داده‌ها: ۲۹ مرداد ۱۴۰۵.</p>
+            <p class="fee-warn" id="feeS5p2">⚠️ این ابزار راهنماست و جایگزینِ اعلامِ نرخِ نهاییِ بانک در لحظهٔ انجامِ تراکنش نیست. همهٔ اعداد به تومان نمایش داده شده‌اند.</p>
           </div>
         </section>
       </section>
@@ -363,6 +366,54 @@
         </section>
 
       </section>
+
+      <!-- ─── آب‌و‌هوا ─── -->
+      <section id="tab-weather" class="panel">
+        <section id="weatherSection" class="weather-section card-panel" aria-labelledby="wxTitle">
+          <h2 id="wxTitle" class="lit-title">🌤 آب‌و‌هوای ایران — زنده</h2>
+          <div class="wx-toolbar">
+            <div id="wxCities" class="wx-cities" role="tablist"></div>
+            <div class="wx-toolbar-actions">
+              <button id="wxGps" class="ghost-btn" title="موقعیت من">
+                <svg viewBox="0 0 24 24" class="ico"><path d="M12 2a7 7 0 00-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 00-7-7z" /><circle cx="12" cy="9" r="2.5" class="ico-fill" /></svg>
+                <span id="wxGpsLabel">موقعیت من</span>
+              </button>
+              <button id="wxRefresh" class="icon-btn" title="تازه‌سازی">
+                <svg viewBox="0 0 24 24" class="ico"><path d="M21 12a9 9 0 11-2.64-6.36M21 3v6h-6" /></svg>
+              </button>
+            </div>
+          </div>
+          <div id="wxStatus" class="wx-status" hidden></div>
+          <div id="wxCurrent" class="wx-current"></div>
+          <div id="wxHourly" class="wx-hourly-sec"></div>
+          <div id="wxDaily" class="wx-daily-sec"></div>
+          <p class="wx-src" id="wxSrc">داده‌ها: Open-Meteo · بازبینیِ خودکار هر ۱۰ دقیقه</p>
+        </section>
+      </section>
+
+      <!-- ─── یادداشت ─── -->
+      <section id="tab-notes" class="panel">
+        <section id="notesSection" class="notes-section card-panel" aria-labelledby="notesTitle2">
+          <h2 id="notesTitle2" class="lit-title">📝 یادداشت‌های من</h2>
+          <div class="notes-toolbar">
+            <input id="notesSearch" type="search" placeholder="جست‌وجو در یادداشت‌ها…" />
+            <button id="notesNew" class="primary-btn">＋ یادداشتِ جدید</button>
+            <button id="notesExport" class="ghost-btn" title="خروجی JSON">⤓</button>
+            <button id="notesImportBtn" class="ghost-btn" title="بازیابی از فایل">⤒</button>
+            <input id="notesImport" type="file" accept="application/json" hidden />
+          </div>
+          <div id="notesGrid" class="notes-grid"></div>
+        </section>
+      </section>
+
+      <!-- ─── شخصی‌سازی ─── -->
+      <section id="tab-personal" class="panel">
+        <section id="personalSection" class="personal-section card-panel" aria-labelledby="prTitle">
+          <h2 id="prTitle" class="lit-title">🎨 شخصی‌سازیِ کلندی</h2>
+          <p class="pr-sub" id="prSub">پلتفرم را برای خودتان تنظیم کنید — همهٔ تنظیم‌ها در همین دستگاه ذخیره می‌شوند.</p>
+          <div id="prPanel"></div>
+        </section>
+      </section>
     </main>
 
     <footer class="footer">
@@ -459,6 +510,22 @@
     <div id="gameLegend" class="game-legend"></div>
     <div id="gameBoard" class="game-board"></div>
     <div id="gameControls" class="game-controls"></div>
+  </dialog>
+
+  <!-- ─── ویرایشگرِ یادداشت ─── -->
+  <dialog id="noteDlg" class="note-dlg">
+    <h3 id="noteDlgTitle">یادداشتِ جدید</h3>
+    <div class="note-color-row" id="noteColors"></div>
+    <input id="noteTitleInput" type="text" maxlength="90" placeholder="عنوان…" />
+    <textarea id="noteBodyInput" rows="8" placeholder="متن یادداشت…"></textarea>
+    <div class="note-dlg-foot">
+      <span id="noteCount" class="note-count"></span>
+      <label class="note-pin-row"><input type="checkbox" id="notePinInput" /><span id="notePinLabel">📌 سنجاق به بالا</span></label>
+    </div>
+    <div class="note-dlg-actions">
+      <button id="noteCancel" class="ghost-btn">انصراف</button>
+      <button id="noteSave" class="primary-btn">ذخیره</button>
+    </div>
   </dialog>
 
   <script src="js/vendor/chess.min.js"></script>
