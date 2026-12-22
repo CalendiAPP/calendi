@@ -1,11 +1,12 @@
-// ═══ کلندی — دومینو v0.5 ═══
-// دومینوی دو‌نفره (variantِ کشیدن): ۲۸ تایل، دستِ ۷تایی، مخزن برای وقتِ گیرِ افتادن،
+// ═══ کلندی — دومینو v0.7 (بازطراحی کامل) ═══
+// دومینوی دونفره (کشیدن): ۲۸ تایل، دستِ ۷تایی، مخزن برای وقتِ گیرِ افتادن،
 // امتیاز = مجموعِ تایل‌های باقی‌ماندهٔ حریف؛ بازی تا ۵۰ امتیاز.
-// شما در برابر کامپیوتر.
+// تایل‌های عاجی با نقطه‌های حکاکی‌شده؛ جفت‌ها عمود در زنجیره؛ دستِ بازشده.
+// دو‌زبانه (fa/en).
 
-import { renderLegend, clearBoard, delay, faNum } from "./ui.js";
+import { renderLegend, clearBoard, delay } from "./ui.js";
+import { L, D, getLang } from "../i18n.js";
 
-const faNum6 = (n) => String(n).replace(/[0-9]/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[d]);
 const TARGET = 50;
 
 function allTiles() {
@@ -27,13 +28,14 @@ const PIPS = { 0: [], 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3
 
 function halfHTML(v) {
   const cells = Array.from({ length: 9 }, (_, i) => `<i class="${PIPS[v].includes(i + 1) ? "p on" : "p"}"></i>`).join("");
-  return `<span class="dm-half"><b>${cells}</b></span>`;
+  return `<span class="dm2-half"><b>${cells}</b></span>`;
 }
 
+/** تایل — dbl: عمودی مثل دومینوی واقعی */
 function tileHTML(t, extra = "") {
   const dbl = t.a === t.b;
-  return `<div class="dm-tile ${dbl ? "dbl" : ""} ${extra}" data-tile="${t.id}">
-    ${halfHTML(t.a)}<span class="dm-bar"></span>${halfHTML(t.b)}
+  return `<div class="dm2-tile ${dbl ? "dbl" : ""} ${extra}" data-tile="${t.id}">
+    ${halfHTML(t.a)}<span class="dm2-bar">${dbl ? `<i class="dm2-spin"></i>` : ""}</span>${halfHTML(t.b)}
   </div>`;
 }
 
@@ -50,6 +52,7 @@ export function startDomino({ status, board, controls, legend }) {
   let passes = 0;
   let starter = 0;
   let timer = null;
+  let lastPlaced = null; // id تایلِ آخر برای برجسته‌سازی
 
   clearBoard(board);
 
@@ -80,7 +83,6 @@ export function startDomino({ status, board, controls, legend }) {
   }
 
   function reorient() {
-    // جهت‌گذاری مجدد کل زنجیره بر اساس تایل اول
     if (!chain.length) return;
     chain[0].flipped = false;
     for (let i = 1; i < chain.length; i++) {
@@ -97,40 +99,44 @@ export function startDomino({ status, board, controls, legend }) {
 
   function drawLegend() {
     renderLegend(legend, [
-      { name: "شما", cls: "pl-red", me: true, turn: turn === 0 && !over },
-      { name: "کامپیوتر", cls: "pl-blue", me: false, turn: turn === 1 && !over },
+      { name: L("gMe"), cls: "pl-red", me: true, turn: turn === 0 && !over },
+      { name: L("gRobot"), cls: "pl-blue", me: false, turn: turn === 1 && !over },
     ]);
   }
 
   function update(msg) {
-    status.innerHTML = `${msg}<span class="dm-score">امتیاز: شما <b>${faNum6(scores[0])}</b> · کامپیوتر <b>${faNum6(scores[1])}</b> <i>(تا ${faNum6(TARGET)})</i> · مخزن: ${faNum6(boneyard.length)}</span>`;
+    status.innerHTML = `<span class="gs-msg">${msg}</span>
+      <span class="dm2-score">${L("gDmScore", { a: D(scores[0]), b: D(scores[1]), c: D(TARGET), d: D(boneyard.length) })}</span>
+      <span class="dm2-bar-ui"><i style="inset-inline-start:0;width:${Math.min(100, (scores[0] / TARGET) * 100)}%"></i></span>`;
     drawLegend();
   }
 
   function render() {
     const e = ends();
-    board.className = "game-board dm-board";
+    board.className = "game-board dm2-board";
+    const chainHTML = chain.length
+      ? chain.map(({ t, flipped }) => {
+          const shown = flipped ? { ...t, a: t.b, b: t.a } : t;
+          return `<div class="dm2-tile-in ${t.a === t.b ? "dbl" : ""}${lastPlaced === t.id ? " last" : ""}">${tileHTML(shown)}</div>`;
+        }).join("")
+      : `<div class="dm2-empty">${L("gDmEmpty")}</div>`;
     board.innerHTML = `
-      <div class="dm-chain" id="dmChain">
-        ${chain.length
-          ? chain.map(({ t, flipped }) => {
-              const shown = flipped ? { ...t, a: t.b, b: t.a } : t;
-              return `<div class="dm-tile-in">${tileHTML(shown, t.a === t.b ? "dbl" : "")}</div>`;
-            }).join("")
-          : `<div class="dm-empty">زنجیره خالی است — اولین تایل را بگذارید</div>`}
+      <div class="dm2-table">
+        <div class="dm2-ends">
+          <span class="dm2-end l"><i>${L("gDmLeft")}</i><b>${e.left === null ? "—" : D(e.left)}</b></span>
+          <span class="dm2-boneyard" title="${L("gDmDraw")}"><i>${D(boneyard.length)}</i><span></span></span>
+          <span class="dm2-end r"><i>${L("gDmRight")}</i><b>${e.right === null ? "—" : D(e.right)}</b></span>
+        </div>
+        <div class="dm2-chain" id="dmChain">${chainHTML}</div>
       </div>
-      <div class="dm-ends">
-        <span class="dm-end">سرِ چپ: <b>${e.left === null ? "—" : faNum6(e.left)}</b></span>
-        <span class="dm-end">سرِ راست: <b>${e.right === null ? "—" : faNum6(e.right)}</b></span>
-      </div>
-      <div class="dm-hand" id="dmHand">
+      <div class="dm2-hand" id="dmHand">
         ${hand.map((t) => {
           const ok = fits(t, e);
           return tileHTML(t, `${ok ? "ok" : "no"} ${sel && sel.id === t.id ? "sel" : ""}`);
         }).join("")}
       </div>`;
     const sc = board.querySelector("#dmChain");
-    if (sc) sc.scrollLeft = sc.scrollWidth;
+    if (sc) sc.scrollLeft = getLang() === "fa" ? 0 : sc.scrollWidth;
     controlsRender();
   }
 
@@ -139,7 +145,7 @@ export function startDomino({ status, board, controls, legend }) {
     if (over) {
       const btn = document.createElement("button");
       btn.className = "primary-btn";
-      btn.textContent = "دورِ جدید";
+      btn.textContent = L("gDmNewHand");
       btn.onclick = () => { startNewHand(); };
       controls.appendChild(btn);
       return;
@@ -150,12 +156,12 @@ export function startDomino({ status, board, controls, legend }) {
     if (sel) {
       const sides = sidesFor(sel);
       if (sides.length === 2) {
-        const info = Object.assign(document.createElement("span"), { className: "game-hint", textContent: `کجا بگذارید؟` });
+        const info = Object.assign(document.createElement("span"), { className: "game-hint", textContent: L("gDmWhere") });
         controls.appendChild(info);
         for (const s of sides) {
           const b = document.createElement("button");
           b.className = "primary-btn";
-          b.textContent = s === "L" ? "◀ سرِ چپ" : "سرِ راست ▶";
+          b.textContent = s === "L" ? L("gDmSideL") : L("gDmSideR");
           b.onclick = () => { playTile(sel, s); };
           controls.appendChild(b);
         }
@@ -165,13 +171,13 @@ export function startDomino({ status, board, controls, legend }) {
     if (!playable.length && boneyard.length) {
       const b = document.createElement("button");
       b.className = "primary-btn";
-      b.textContent = "🀫 بکش از مخزن";
+      b.textContent = L("gDmDraw");
       b.onclick = userDraw;
       controls.appendChild(b);
     } else if (!playable.length && !boneyard.length) {
       const b = document.createElement("button");
       b.className = "primary-btn";
-      b.textContent = "رد کردن نوبت";
+      b.textContent = L("gDmPass");
       b.onclick = () => pass(0);
       controls.appendChild(b);
     }
@@ -187,6 +193,7 @@ export function startDomino({ status, board, controls, legend }) {
     sel = null;
     passes = 0;
     over = false;
+    lastPlaced = null;
     // شروع: بالاترین جفتِ تکراری
     let starterFound = false;
     for (let d = 6; d >= 0 && !starterFound; d--) {
@@ -196,14 +203,13 @@ export function startDomino({ status, board, controls, legend }) {
       else if (a) { placeTile(a, null, 1); starterFound = true; turn = 0; }
     }
     if (!starterFound) {
-      // بالاترین تایلِ کل
       const all = [...hand.map((t) => ({ t, p: 0 })), ...aiHand.map((t) => ({ t, p: 1 }))]
         .sort((x, y) => (y.t.a + y.t.b) - (x.t.a + x.t.b));
       placeTile(all[0].t, null, all[0].p);
       turn = all[0].p === 0 ? 1 : 0;
     }
     render();
-    update(turn === 0 ? "زنجیره شروع شد — نوبت شما" : "زنجیره شروع شد — کامپیوتر بازی می‌کند");
+    update(turn === 0 ? L("gDmChainStartYou") : L("gDmChainStartAi"));
     if (turn === 1) timer = setTimeout(aiTurn, 1000);
     else controlsRender();
   }
@@ -218,12 +224,13 @@ export function startDomino({ status, board, controls, legend }) {
     else aiHand = aiHand.filter((x) => x.id !== t.id);
     passes = 0;
     sel = null;
+    lastPlaced = t.id;
   }
 
   async function playTile(t, side) {
     placeTile(t, side, 0);
     render();
-    update(`تایلِ ${faNum6(t.a)}|${faNum6(t.b)} گذاشتید`);
+    update(L("gDmYouPlaced", { a: D(t.a), b: D(t.b) }));
     if (checkEnd()) return;
     turn = 1;
     render();
@@ -239,7 +246,7 @@ export function startDomino({ status, board, controls, legend }) {
     while (!playable.length && boneyard.length) {
       const t = boneyard.pop();
       aiHand.push(t);
-      update(`کامپیوتر از مخزن کشید (مخزن: ${faNum6(boneyard.length)})`);
+      update(L("gDmAiDrew", { v: D(boneyard.length) }));
       await delay(650);
       e = ends();
       playable = aiHand.filter((t) => fits(t, e));
@@ -250,11 +257,11 @@ export function startDomino({ status, board, controls, legend }) {
       const sides = sidesFor(t);
       placeTile(t, sides[0] === "L" ? "L" : "R", 1);
       render();
-      update(`کامپیوتر ${faNum6(t.a)}|${faNum6(t.b)} گذاشت`);
+      update(L("gDmAiPlaced", { a: D(t.a), b: D(t.b) }));
       await delay(600);
     } else {
       passes++;
-      update("کامپیوتر رد کرد");
+      update(L("gDmAiPass"));
       await delay(700);
       if (passes >= 2) return endBlocked();
     }
@@ -262,10 +269,7 @@ export function startDomino({ status, board, controls, legend }) {
     if (checkEnd()) return;
     turn = 0;
     render();
-    update("نوبت شما");
-    if (!hand.some((t) => fits(t, ends())) && !boneyard.length) {
-      // کاربر باید رد کند — دکمه ظاهر می‌شود
-    }
+    update(L("gDmYourTurn"));
   }
 
   async function userDraw() {
@@ -274,7 +278,7 @@ export function startDomino({ status, board, controls, legend }) {
     const t = boneyard.pop();
     hand.push(t);
     render();
-    update(`از مخزن کشیدید (${faNum6(boneyard.length)} مانده)`);
+    update(L("gDmYouDrew", { v: D(boneyard.length) }));
     await delay(500);
     busy = false;
     render();
@@ -284,14 +288,14 @@ export function startDomino({ status, board, controls, legend }) {
   function pass(p) {
     passes++;
     if (passes >= 2) return endBlocked();
-    update(p === 0 ? "نوبت شما رد شد" : "کامپیوتر رد کرد");
+    update(p === 0 ? L("gDmYouPass") : L("gDmAiPass"));
     turn = 1 - p;
     render();
     if (turn === 1) timer = setTimeout(aiTurn, 900);
     else {
       busy = false;
       render();
-      update("نوبت شما");
+      update(L("gDmYourTurn"));
       controlsRender();
     }
   }
@@ -315,31 +319,26 @@ export function startDomino({ status, board, controls, legend }) {
     if (winner === 0) {
       const pts = pipSum(aiHand);
       scores[0] += pts;
-      update(`${blocked ? "بلاک شد — خالِ کمتر برد" : "🏆 دستِ شما تمام شد!"} +${faNum6(pts)} امتیاز`);
+      update(`${blocked ? L("gDmBlockedWin") : L("gDmYouWin")} +${D(pts)}`);
     } else if (winner === 1) {
       const pts = pipSum(hand);
       scores[1] += pts;
-      update(`${blocked ? "بلاک شد — خالِ کمتر برد" : "🤖 کامپیوتر دستش را تمام کرد"} +${faNum6(pts)} امتیاز`);
+      update(`${blocked ? L("gDmBlockedWin") : L("gDmAiWin")} +${D(pts)}`);
     } else {
-      update("🤝 مساوی — امتیازی رد و بدل نشد");
+      update(L("gDmDrawGame"));
     }
     render();
     if (scores[0] >= TARGET || scores[1] >= TARGET) {
       controls.innerHTML = "";
       const btn = document.createElement("button");
       btn.className = "primary-btn";
-      btn.textContent = scores[0] >= TARGET ? "🏆 بازیِ کامل را بردید — از نو!" : "🤖 کامپیوتر برد — از نو!";
-      btn.onclick = () => startHokmRestart();
+      btn.textContent = scores[0] >= TARGET ? L("gDmGameOverWin") : L("gDmGameOverLose");
+      btn.onclick = () => { scores = [0, 0]; startNewHand(); };
       controls.appendChild(btn);
     } else {
       controlsRender();
     }
     return true;
-  }
-
-  function startHokmRestart() {
-    scores = [0, 0];
-    startNewHand();
   }
 
   board.onclick = (e) => {
@@ -351,7 +350,7 @@ export function startDomino({ status, board, controls, legend }) {
     if (!fits(t, ends())) {
       el.classList.add("shake");
       setTimeout(() => el.classList.remove("shake"), 500);
-      update("این تایل به هیچ سرِ زنجیره نمی‌خورد — از مخزن بکشید");
+      update(L("gDmNotFit"));
       return;
     }
     if (!chain.length) {
@@ -364,12 +363,11 @@ export function startDomino({ status, board, controls, legend }) {
     if (sides.length === 1) {
       playTile(t, sides[0]);
     } else {
-      // هر دو سر — انتخابِ سمت
       controlsRender();
     }
   };
 
-  update("دومینو — شروعِ دستِ تازه…");
+  update(L("gDmStart"));
   startNewHand();
   return () => { clearTimeout(timer); };
 }
