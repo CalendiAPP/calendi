@@ -407,9 +407,11 @@ export function initFeeCalc() {
     }
   });
   el("feeAmount").addEventListener("input", (e) => {
-    const v = parseInt(EN(e.target.value).replace(/[^\d]/g, "") || "0", 10);
-    amount = v;
-    el("feeSlider").value = Math.min(Math.max(v, method.min), method.max);
+    // تایپِ زنده با ارقامِ زبانِ جاری: در فارسی فارسی می‌نویسد، در انگلیسی لاتین
+    const raw = EN(e.target.value).replace(/[^\d]/g, "");
+    amount = parseInt(raw || "0", 10);
+    e.target.value = raw ? D(raw) : "";
+    el("feeSlider").value = Math.min(Math.max(amount, method.min), method.max);
     renderResult();
     renderCompare();
   });
