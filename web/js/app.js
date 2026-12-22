@@ -4,6 +4,8 @@
 import init, { handle, core_version } from "../pkg/calendi_wasm.js";
 import { t, faDigits, enDigits, num } from "./i18n.js";
 import { initLiterature, updateLiteratureLang } from "./literature.js";
+import { initCalc } from "./calc.js";
+import { initFeeCalc } from "./feecalc.js";
 import { initGames } from "./games/index.js";
 
 /* ─── ابزارها ─── */
@@ -146,6 +148,8 @@ async function boot() {
   renderAll();
   // بخش ادبیات: داستانِ روزِ شاهنامه و غزلِ روزِ حافظ
   initLiterature({ lang: state.lang, faDigits, todayJdn: state.todayJdn, t });
+  initCalc();
+  initFeeCalc();
   initGames();
   registerSW();
 }
@@ -208,7 +212,7 @@ function applyLang() {
   $("noteInput").placeholder = L("notePlaceholder");
   document.querySelector(".note-repeat span").textContent = L("yearly");
   const fv = document.getElementById("footerVersion");
-  if (fv) fv.textContent = "v0.5.0";
+  if (fv) fv.textContent = "v0.6.0";
   updateLiteratureLang(state.lang, faDigits);
   // تنظیمات
   const dlg = $("settingsDlg");
