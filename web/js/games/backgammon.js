@@ -1,8 +1,11 @@
-// ═══ کلندی — تخته نرد (کاربر سفید vs کامپیوتر تیره) v0.4 ═══
+// ═══ کلندی — تخته نرد v0.7 (بازطراحی حرفه‌ای) ═══
+// تختهٔ چوبی با فیلتِ سبز، شمارهٔ خانه‌ها، مهره‌های سه‌بعدی، تاسِ متحرک،
+// تختِ خانه‌کردن، پیپِ شمار، پرتابِ آغازین برای تعیینِ شروع‌کننده.
 // قواعد: ورود از بار، زدن مهرهٔ تنها، خانه‌کردن با تاسِ دقیق/بالاتر، جفت‌ها ۴ حرکت.
 // هوش مصنوعی: جست‌وجوی توالی حرکت‌ها با ارزیابی (زدن، خانه‌سازی، امنیت، خروج).
 
-import { renderLegend, clearBoard, dieHTML, rollDie, delay, faNum } from "./ui.js";
+import { renderLegend, clearBoard, rollDie, delay } from "./ui.js";
+import { L, D } from "../i18n.js";
 
 const HOME_LO = 0, HOME_HI = 5;        // خانهٔ سفید (کاربر)
 const AI_HOME_LO = 18, AI_HOME_HI = 23; // خانهٔ تیره (کامپیوتر)
@@ -32,7 +35,6 @@ function allHome(s, player) {
 }
 
 function furthestHome(s, player) {
-  // سفید: بزرگ‌ترین اندیس اشغال‌شده در خانه؛ تیره: کوچک‌ترین
   if (player === 0) {
     for (let i = HOME_HI; i >= HOME_LO; i--) if (s.pts[i] && s.pts[i].o === 0) return i;
   } else {
@@ -140,15 +142,17 @@ function bestSequence(s, player, dice) {
   return best || { seq: [], end: clone(s) };
 }
 
-/* ─── رابط کاربری ─── */
+/* ─── رابط کاربری — تختهٔ حرفه‌ای ─── */
 
 const CELL_OF = (i) => {
-  // نگاشت نقطه → (سطر، ستون 1-14)
+  // نگاشت نقطه → (سطر، ستون 1-14) — ستون ۷ بار، ستون ۱۴ تختِ خانه‌کردن
   if (i >= 12 && i <= 17) return { row: 0, col: i - 11 };       // 12..17 بالا-چپ
   if (i >= 18) return { row: 0, col: i - 10 };                  // 18..23 بالا-راست
   if (i >= 6 && i <= 11) return { row: 1, col: 12 - i };        // 11..6 پایین-چپ
   return { row: 1, col: 13 - i };                               // 5..0 پایین-راست
 };
+
+const POINT_NUM = (i) => i + 1; // شمارهٔ استاندارد خانه‌ها (۱ تا ۲۴)
 
 export function startBackgammon({ status, board, controls, legend }) {
   let s = initialState();
@@ -159,18 +163,20 @@ export function startBackgammon({ status, board, controls, legend }) {
   let undoStack = [];
   let busy = false;
   let over = false;
+  let aiActive = false;
   let timer = null;
+  let lastMove = null;    // { from, to } برای برجسته‌سازی
+  let statusMsg = "";
+  let opening = true;     // پرتابِ تعیینِ شروع
 
   clearBoard(board);
 
   function drawLegend() {
     renderLegend(legend, [
-      { name: "شما (سفید)", cls: "pl-white", me: true, turn: !busy && !over && dice.length >= 0 && rolled.length > 0 && !aiTurnNow() },
-      { name: "کامپیوتر (تیره)", cls: "pl-black", me: false, turn: aiTurnNow() && !over },
+      { name: L("gBgYouWhite"), cls: "pl-white", me: true, turn: !busy && !over && !aiActive && rolled.length > 0 },
+      { name: L("gBgCpuBlack"), cls: "pl-black", me: false, turn: aiActive && !over },
     ]);
   }
-  let aiActive = false;
-  function aiTurnNow() { return aiActive; }
 
   function pointHTML(i) {
     const { row, col } = CELL_OF(i);
@@ -181,64 +187,86 @@ export function startBackgammon({ status, board, controls, legend }) {
     if (p) {
       const shown = Math.min(p.n, 5);
       for (let k = 0; k < shown; k++) {
-        const posStyle = row === 0 ? `top:${k * 17}%` : `bottom:${k * 17}%`;
-        stack += `<span class="bg-chk p${p.o} ${k === shown - 1 && p.n > 5 ? "" : ""}" style="${posStyle}">${p.n > 5 && k === shown - 1 ? faNum(p.n) : ""}</span>`;
+        const posStyle = row === 0 ? `top:${k * 16}%` : `bottom:${k * 16}%`;
+        stack += `<span class="bg2-chk p${p.o}" style="${posStyle}"></span>`;
       }
+      if (p.n > 5) stack += `<b class="bg2-count" style="${row === 0 ? "top:66%" : "bottom:66%"}">${D(p.n)}</b>`;
     }
-    const mine = p && p.o === 0;
-    return `<div class="bg-point ${row === 0 ? "top" : "bottom"} ${alt ? "alt" : ""} ${mine && sel?.from === i ? "sel" : ""} ${hints.some((h) => h.to === i) ? "hint" : ""}"
+    const isSel = p && p.o === 0 && sel?.from === i;
+    const isHint = hints.some((h) => h.to === i);
+    const isLast = lastMove && (lastMove.to === i || lastMove.from === i);
+    return `<div class="bg2-point ${row === 0 ? "top" : "bottom"} ${alt ? "alt" : ""} ${isSel ? "sel" : ""} ${isHint ? "hint" : ""} ${isLast ? "last" : ""}"
       data-point="${i}" style="grid-row:${row + 1};grid-column:${col}">
-      <span class="bg-tri ${triCls} ${alt ? "a" : "b"}"></span>${stack}</div>`;
+      <span class="bg2-num">${D(POINT_NUM(i))}</span>
+      <span class="bg2-tri ${triCls} ${alt ? "a" : "b"}"></span>
+      ${stack}
+      ${isHint ? '<i class="bg2-hint-dot"></i>' : ""}
+    </div>`;
+  }
+
+  function diceHTML() {
+    if (!rolled.length) return "";
+    const cls = opening ? "open" : "";
+    return `<span class="bg2-dice">${rolled.map((d, k) =>
+      `<span class="die ${cls} ${k < rolled.length - dice.length ? "used" : ""}" data-v="${d}"><b>${dotsHTML(d)}</b></span>`).join("")}</span>`;
+  }
+  function dotsHTML(v) {
+    const dots = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+    return Array.from({ length: 9 }, (_, i) => `<i class="${dots[v].includes(i + 1) ? "d on" : "d"}"></i>`).join("");
   }
 
   function render() {
     let html = "";
     for (let i = 0; i < 24; i++) html += pointHTML(i);
-    html += `<div class="bg-bar" data-point="bar"><span class="bg-bar-label">بار</span>`;
-    for (let o = 0; o < 2; o++) {
-      if (s.bar[o] > 0) html += `<span class="bg-chk p${o} ${o === 0 ? "bar-me" : "bar-ai"}">${s.bar[o] > 1 ? faNum(s.bar[o]) : ""}</span>`;
-    }
-    html += `</div>`;
+    // بار (ستون ۷)
     const offHint = hints.some((h) => h.to === "off");
-    html += `<div class="bg-off"><div class="bg-off-half"><b>تیره</b>${faNum(s.off[1])}</div>
-      <div class="bg-off-half ${offHint ? "hint" : ""}" data-point="off"><b>سفید</b>${faNum(s.off[0])}</div></div>`;
-    board.className = "game-board bg-board";
+    html += `<div class="bg2-bar" data-point="bar">
+      <span class="bg2-bar-cap">${L("gBgBar")}</span>
+      ${s.bar[1] > 0 ? `<span class="bg2-chk p1" style="top:12%"><b>${s.bar[1] > 1 ? D(s.bar[1]) : ""}</b></span>` : ""}
+      ${s.bar[0] > 0 ? `<span class="bg2-chk p0" style="bottom:12%"><b>${s.bar[0] > 1 ? D(s.bar[0]) : ""}</b></span>` : ""}
+    </div>`;
+    // تختِ خانه‌کردن (ستون ۱۴)
+    html += `<div class="bg2-off">
+      <div class="bg2-off-half top${aiActive && hints.some((h) => h.to === "off") ? " hint" : ""}">
+        <b>${L("gBgBlack")}</b><span class="bg2-off-stack">${D(s.off[1])}</span>
+      </div>
+      <div class="bg2-off-half bottom ${offHint ? "hint" : ""}" data-point="off">
+        <b>${L("gBgWhite")}</b><span class="bg2-off-stack">${D(s.off[0])}</span>
+      </div>
+    </div>`;
+    board.className = "game-board bg2-board";
     board.innerHTML = html;
 
-    const diceHTML = rolled.map((d, k) =>
-      dieHTML(d, k < rolled.length - dice.length ? "used" : "")).join("");
-    const pip = `&nbsp;<span class="bg-pip">پیپ شما ${faNum(pipCount(s, 0))} — پیپ کامپیوتر ${faNum(pipCount(s, 1))}</span>`;
-    status.innerHTML = (statusMsg || "") + (rolled.length ? `<span class="bg-dice">${diceHTML}</span>` : "") + pip;
+    const pip = `<span class="bg2-pip">${L("gBgPip", { a: D(pipCount(s, 0)), b: D(pipCount(s, 1)) })}</span>`;
+    status.innerHTML = `<span class="gs-msg">${statusMsg}</span>${diceHTML()}${pip}`;
     drawLegend();
   }
-
-  let statusMsg = "";
 
   function controlsHTML() {
     controls.innerHTML = "";
     if (over) {
       const btn = document.createElement("button");
       btn.className = "primary-btn";
-      btn.textContent = "بازی دوباره";
+      btn.textContent = L("gBgPlayAgain");
       btn.onclick = () => startBackgammon({ status, board, controls, legend });
       controls.appendChild(btn);
       return;
     }
-    if (undoStack.length) {
+    if (undoStack.length && !aiActive) {
       const u = document.createElement("button");
       u.className = "ghost-btn";
-      u.textContent = "↩ واگردِ حرکت";
+      u.textContent = L("gBgUndo");
       u.onclick = () => {
         const prev = undoStack.pop();
-        s = prev.s; dice = prev.dice; sel = null; hints = [];
+        s = prev.s; dice = prev.dice; sel = null; hints = []; lastMove = null;
         render(); turnContinue();
       };
       controls.appendChild(u);
     }
-    if (!aiActive && rolled.length === 0) {
+    if (!aiActive && rolled.length === 0 && !opening) {
       const b = document.createElement("button");
-      b.className = "primary-btn";
-      b.textContent = "🎲 تاس بینداز";
+      b.className = "primary-btn dice-btn";
+      b.innerHTML = `<span class="dice-ico">🎲</span> ${L("gRoll")}`;
       b.onclick = userRoll;
       controls.appendChild(b);
     }
@@ -248,18 +276,66 @@ export function startBackgammon({ status, board, controls, legend }) {
     return [...new Set(rem)].some((d) => legalMoves(s, player, d).length);
   }
 
+  async function rollDiceAnim(finalA, finalB) {
+    // چرخشِ تصویریِ تاس‌ها
+    rolled = [finalA, finalB];
+    const el = board.querySelector(".bg2-dice");
+    if (el) el.classList.add("spin");
+    render();
+    await delay(430);
+    if (el) el.classList.remove("spin");
+  }
+
+  /* ── پرتابِ آغازین: هر طرف یک تاس؛ بزرگ‌تر شروع می‌کند و همان دو تاس را بازی می‌کند ── */
+  async function openingRoll() {
+    statusMsg = L("gBgOpening");
+    render();
+    await delay(900);
+    let a, b;
+    do {
+      a = rollDie(); b = rollDie();
+      rolled = [a, b];
+      statusMsg = L("gBgOpeningYou", { a: D(a), b: D(b) });
+      render();
+      await delay(950);
+      if (a === b) {
+        statusMsg = L("gBgOpeningWin", { v: "—" });
+        render();
+        await delay(800);
+      }
+    } while (a === b);
+    opening = false;
+    dice = [a, b];
+    rolled = [a, b];
+    undoStack = [];
+    if (a > b) {
+      statusMsg = `${L("gYou")} ▸ ${L("gBgRolled", { a: D(a), b: D(b), extra: "" })}`;
+      if (!anyMove(0, dice)) {
+        statusMsg = L("gBgNoMove");
+        render();
+        await delay(1100);
+        return aiTurn();
+      }
+      render(); controlsHTML();
+    } else {
+      statusMsg = `${L("gCpu")} ▸ ${L("gBgAiRolled", { a: D(a), b: D(b), extra: "" })}`;
+      await delay(700);
+      aiTurn({ preset: [a, b] });
+    }
+  }
+
   async function userRoll() {
     if (busy || over || rolled.length) return;
     const d1 = rollDie(), d2 = rollDie();
     dice = d1 === d2 ? [d1, d1, d1, d1] : [d1, d2];
     rolled = [...dice];
     undoStack = [];
-    sel = null; hints = [];
-    statusMsg = `🎲 شما ${faNum(d1)} و ${faNum(d2)}${d1 === d2 ? " (جفت!)" : ""} آوردید`;
+    sel = null; hints = []; lastMove = null;
+    await rollDiceAnim(d1, d2);
+    statusMsg = L("gBgRolled", { a: D(d1), b: D(d2), extra: d1 === d2 ? L("gBgDoubles") : "" });
     if (!anyMove(0, dice)) {
+      statusMsg = L("gBgNoMove");
       render(); controlsHTML();
-      statusMsg = "حرکتی ندارید — نوبت رد شد";
-      render();
       await delay(1100);
       return aiTurn();
     }
@@ -269,15 +345,14 @@ export function startBackgammon({ status, board, controls, legend }) {
   function turnContinue() {
     if (s.off[0] === 15) {
       over = true;
-      statusMsg = "🏆 همهٔ مهره‌های شما خانه شد — شما بردید!";
+      statusMsg = L("gBgWin");
       aiActive = false; busy = false;
       render(); controlsHTML();
       return;
     }
     if (over) return;
     if (!dice.length || !anyMove(0, dice)) {
-      if (!dice.length) statusMsg = "حرکت‌های شما تمام شد";
-      else statusMsg = "حرکت دیگری ممکن نیست";
+      statusMsg = !dice.length ? L("gBgDone") : L("gBgNoMoves");
       render(); controlsHTML();
       setTimeout(() => aiTurn(), 900);
     } else {
@@ -299,10 +374,11 @@ export function startBackgammon({ status, board, controls, legend }) {
   function userMove(m) {
     undoStack.push({ s: clone(s), dice: [...dice] });
     applyMove(s, 0, m);
+    lastMove = { from: m.from, to: m.to };
     const idx = dice.indexOf(m.die);
     dice.splice(idx, 1);
     sel = null; hints = [];
-    statusMsg = m.to === "off" ? "مهره از صفحه خارج شد ✓" : "حرکت شد";
+    statusMsg = m.to === "off" ? L("gBgOff") : L("gBgMoved");
     turnContinue();
   }
 
@@ -325,10 +401,8 @@ export function startBackgammon({ status, board, controls, legend }) {
       return;
     }
     const i = +key;
-    // انتخاب مقصد؟
     const m = hints.find((h) => h.to === i);
     if (m) return userMove(m);
-    // انتخاب مهرهٔ خود
     const p = s.pts[i];
     if (p && p.o === 0) {
       sel = { from: i };
@@ -340,52 +414,58 @@ export function startBackgammon({ status, board, controls, legend }) {
     }
   };
 
-  async function aiTurn() {
+  async function aiTurn({ preset } = {}) {
     aiActive = true;
     busy = true;
-    sel = null; hints = [];
-    const d1 = rollDie(), d2 = rollDie();
+    sel = null; hints = []; lastMove = null;
+    let d1, d2;
+    if (preset) { [d1, d2] = preset; }
+    else { d1 = rollDie(); d2 = rollDie(); }
     dice = d1 === d2 ? [d1, d1, d1, d1] : [d1, d2];
     rolled = [...dice];
-    statusMsg = `🤖 کامپیوتر ${faNum(d1)} و ${faNum(d2)}${d1 === d2 ? " (جفت)" : ""} آورد`;
+    await rollDiceAnim(d1, d2);
+    statusMsg = L("gBgAiRolled", { a: D(d1), b: D(d2), extra: d1 === d2 ? L("gAiDoubles") : "" });
     render();
     if (!anyMove(1, dice)) {
-      statusMsg = "کامپیوتر حرکتی ندارد";
+      statusMsg = L("gBgAiNoMove");
       render();
       await delay(900);
       aiActive = false; busy = false;
       rolled = [];
-      statusMsg = "نوبت شما — تاس بیندازید";
+      statusMsg = L("gBgYourTurn");
       render(); controlsHTML();
       return;
     }
-    await delay(600);
+    await delay(650);
     const { seq } = bestSequence(s, 1, dice);
     for (const m of seq) {
       applyMove(s, 1, m);
+      lastMove = { from: m.from, to: m.to };
       const idx = dice.indexOf(m.die);
       dice.splice(idx, 1);
-      statusMsg = m.to === "off" ? "🤖 مهره‌اش را خانه کرد" :
-        (m.from === "bar" ? "🤖 از بار وارد شد" : "🤖 حرکت کرد");
+      statusMsg = m.to === "off" ? "🤖 " + L("gBgAiOff") : m.from === "bar" ? "🤖 " + L("gBgAiBar") : "🤖 " + L("gBgAiMove");
       render();
-      await delay(620);
+      await delay(640);
     }
-    aiActive = false; busy = false;
+    lastMove = null;
+    aiActive = false;
+    busy = false;
     rolled = [];
     if (s.off[1] === 15) {
       over = true;
-      statusMsg = "🤖 کامپیوتر همه را خانه کرد — باختید. دوباره تلاش کنید!";
+      statusMsg = L("gBgAiDone");
       render(); controlsHTML();
       return;
     }
-    statusMsg = "نوبت شما — تاس بیندازید";
+    statusMsg = L("gBgYourTurn");
     render(); controlsHTML();
   }
 
-  statusMsg = "نوبت شما — تاس بیندازید (سفید به سمت راستِ پایین می‌رود)";
+  statusMsg = L("gBgYourTurn");
   render();
   controlsHTML();
   drawLegend();
+  openingRoll();
 
   return () => { clearTimeout(timer); };
 }
