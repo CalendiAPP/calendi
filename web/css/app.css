@@ -605,7 +605,6 @@ dialog.settings form { display: grid; gap: 12px; }
 }
 
 @media (max-width: 480px) {
-  .brand-text span { display: none; }
   .prayer-table { grid-template-columns: repeat(3, 1fr); }
   .day { min-height: 48px; }
   .day .d-sub { display: none; }
@@ -2718,3 +2717,166 @@ html[data-theme="dark"] .snl3-cell b { color: #8d97ad; }
 /* ─── پس‌زمینه‌های شخصی‌سازی‌شده ─── */
 html[data-bg="dots"] body { background-image: radial-gradient(color-mix(in srgb, var(--primary) 7%, transparent) 1.2px, transparent 1.2px); background-size: 26px 26px; }
 html[data-bg="stripes"] body { background-image: repeating-linear-gradient(45deg, color-mix(in srgb, var(--primary) 4%, transparent) 0 14px, transparent 14px 34px); }
+
+/* ═══════════════════════════════════════════════════════════
+   کلندی v0.7.1 — استایل‌های این نسخه
+   لوگوی جاستیفای‌شده، زیرتب‌های اوقات/قبله، جست‌وجو در تقویم،
+   شعرِ کامل با نستعلیق + تفسیر، ویرایشگرِ حرفه‌ایِ یادداشت
+   ═══════════════════════════════════════════════════════════ */
+
+/* ─── لوگو: «تقویمِ فارسیِ» دقیقاً زیرِ «کلندی» و جاستیفای‌شده ─── */
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.brand-text strong,
+.brand-text span {
+  text-align: justify;
+  text-align-last: justify;
+  width: 100%;
+}
+
+/* ─── زیرتب‌های اوقات شرعی / قبله ─── */
+.prayer-subtabs {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+.prayer-subtab {
+  font-family: var(--font-display);
+  font-size: .95rem;
+  padding: 8px 22px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  transition: all .15s;
+}
+.prayer-subtab.active {
+  background: var(--primary);
+  color: var(--primary-ink);
+  border-color: var(--primary);
+  font-weight: 700;
+}
+.prayer-sub:not(.active) { display: none; }
+#tab-prayer .card { margin-inline: auto; width: min(100%, 640px); }
+
+/* ─── جست‌وجو داخلِ تقویم ─── */
+#searchSection { margin-top: 18px; }
+#searchSection .search-results { margin-top: 10px; }
+
+/* ─── ادبیات: شعرِ کامل + تفسیر ─── */
+.lit-poem {
+  font-family: var(--font-poem);           /* نستعلیقِ گلزار */
+  font-size: 1.02rem;
+  line-height: 2.6;
+  padding: 12px 14px;
+  margin: 8px 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--primary) 6%, var(--surface-2));
+  border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
+  max-height: 320px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: thin;
+}
+.lit-poem span { text-align: center; }
+.lit-tafsir {
+  margin: 8px 0 4px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border-inline-start: 3px solid var(--accent);
+  background: var(--surface-2);
+}
+.lit-tafsir-title {
+  display: block;
+  font-size: .74rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+.lit-tafsir p {
+  margin: 0;
+  font-size: .84rem;
+  line-height: 1.9;
+  color: var(--muted);
+}
+.lit-reader .reader-text {
+  font-family: var(--font-poem);           /* شعرِ کامل با نستعلیق */
+  font-size: 1.12rem;
+  line-height: 2.7;
+}
+.reader-tafsir {
+  margin: 10px 20px 4px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border-inline-start: 3px solid var(--accent);
+  background: var(--surface-2);
+}
+.reader-tafsir .lit-tafsir-title {
+  display: block;
+  font-size: .76rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+.reader-tafsir p {
+  margin: 0;
+  font-size: .88rem;
+  line-height: 2;
+  color: var(--muted);
+}
+
+/* ─── ویرایشگرِ حرفه‌ایِ یادداشت ─── */
+.note-dlg-head { display: flex; flex-direction: column; gap: 4px; }
+.note-dlg-dates { font-size: .68rem; color: var(--muted); }
+.note-tags-row { display: flex; }
+.note-tags-row input {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: .85rem;
+}
+.note-date-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.note-date-row input {
+  flex: 1;
+  min-width: 170px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: .85rem;
+}
+.note-date-info { font-size: .72rem; color: var(--muted); min-width: 120px; }
+.note-date-info.ok { color: var(--accent); font-weight: 600; }
+.note-date-info.bad { color: var(--holiday); font-weight: 600; }
+.note-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.note-tag {
+  font-size: .66rem;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  color: var(--accent);
+}
+.note-jdn {
+  margin-top: 8px;
+  font-size: .7rem;
+  color: var(--primary);
+  font-weight: 600;
+}
