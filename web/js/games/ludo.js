@@ -1,9 +1,11 @@
-// ═══ کلندی — منچ چهارنفره v0.5 (بازطراحی کامل) ═══
-// تختهٔ جدید: صفحه‌های رنگیِ گوشه‌ها، مسیرِ کرم با خانه‌های شروعِ رنگی، هدفِ چهارگوشه.
-// حرکت‌ها گام‌به‌گام انیمیت می‌شوند؛ مهرهٔ کاربر (قرمز ★) با حلقهٔ سفید.
-// کاربر + سه کامپیوتر (سبز، زرد، آبی).
+// ═══ کلندی — منچ چهارنفره v0.7 (بازطراحی کامل) ═══
+// تختهٔ حرفه‌ای: خانه‌های رنگیِ گوشه با قابِ گرد، ستارهٔ خانه‌های امن،
+// مسیرِ کرم با فلشِ شروع، ستونِ خانهِ رنگی، مرکزِ پین‌ویلِ چهاررنگ،
+// مهره‌های براقِ سه‌بعدی، انیمیشنِ پرشِ قوسی و گرفتن، حلقهٔ نوبت.
+// کاربر (قرمز ★) + سه کامپیوتر (سبز، زرد، آبی). دو‌زبانه (fa/en).
 
-import { renderLegend, clearBoard, dieHTML, rollDie, delay, faNum } from "./ui.js";
+import { renderLegend, clearBoard, dieHTML, rollDie, delay } from "./ui.js";
+import { L, D } from "../i18n.js";
 
 const PATH = [
   [1, 6], [2, 6], [3, 6], [4, 6], [5, 6],
@@ -27,7 +29,7 @@ const HOME = [
   [[13, 7], [12, 7], [11, 7], [10, 7], [9, 7]],
   [[7, 13], [7, 12], [7, 11], [7, 10], [7, 9]],
 ];
-const COLORS = ["قرمز", "سبز", "زرد", "آبی"];
+const COLORS = () => [L("gLuRed"), L("gLuGreen"), L("gLuYellow"), L("gLuBlue")];
 const MAX = 56;
 const BASE_SLOTS = [
   [[2.1, 2.1], [3.9, 2.1], [2.1, 3.9], [3.9, 3.9]],
@@ -53,12 +55,9 @@ export function startLudo({ status, board, controls, legend }) {
   let timer = null;
 
   clearBoard(board);
-  board.className = "game-board ludo2-board";
+  board.className = "game-board ludo3-board";
 
   /* ─── ساخت تخته ─── */
-  const basePos = [
-    "1 / 7", "1 / 7", "10 / 16", "10 / 16", // ردیف‌ها
-  ];
   const bases = [
     { r: "1 / 7", c: "1 / 7", cls: "base-p0" },
     { r: "1 / 7", c: "10 / 16", cls: "base-p1" },
@@ -67,14 +66,15 @@ export function startLudo({ status, board, controls, legend }) {
   ];
   for (const b of bases) {
     const d = document.createElement("div");
-    d.className = `ludo2-base ${b.cls}`;
+    d.className = `ludo3-base ${b.cls}`;
     d.style.gridRow = b.r;
     d.style.gridColumn = b.c;
+    d.innerHTML = `<span class="ludo3-base-frame"></span>`;
     for (let k = 0; k < 4; k++) {
       const slot = document.createElement("span");
-      slot.className = "ludo2-slot";
-      slot.style.top = `${(k % 2 === 0 ? 24 : 62)}%`;
-      slot.style.left = `${(k < 2 ? 24 : 62)}%`;
+      slot.className = "ludo3-slot";
+      slot.style.top = `${(k % 2 === 0 ? 22 : 60)}%`;
+      slot.style.left = `${(k < 2 ? 22 : 60)}%`;
       d.appendChild(slot);
     }
     board.appendChild(d);
@@ -82,20 +82,20 @@ export function startLudo({ status, board, controls, legend }) {
   for (let i = 0; i < 52; i++) {
     const [c, r] = PATH[i];
     const d = document.createElement("div");
-    d.className = "ludo2-cell";
+    d.className = "ludo3-cell";
     d.style.gridRowStart = r + 1;
     d.style.gridColumnStart = c + 1;
     const si = START.indexOf(i);
     if (si >= 0) {
-      d.classList.add(`start-p${si}`);
-      d.innerHTML = `<span class="cell-arrow a${si}">➜</span>`;
+      d.classList.add(`start-p${si}`, "safe");
+      d.innerHTML = `<span class="cell-star">★</span><span class="cell-arrow a${si}">➜</span>`;
     }
     board.appendChild(d);
   }
   HOME.forEach((col, p) => {
     col.forEach(([c, r], k) => {
       const d = document.createElement("div");
-      d.className = `ludo2-cell home-p${p}`;
+      d.className = `ludo3-cell home-p${p}`;
       d.style.gridRowStart = r + 1;
       d.style.gridColumnStart = c + 1;
       d.innerHTML = `<span class="home-dot" style="opacity:${(k + 1) / 5.5}"></span>`;
@@ -103,10 +103,10 @@ export function startLudo({ status, board, controls, legend }) {
     });
   });
   const goal = document.createElement("div");
-  goal.className = "ludo2-goal";
+  goal.className = "ludo3-goal";
   goal.style.gridRow = "8 / 9";
   goal.style.gridColumn = "8 / 9";
-  goal.innerHTML = `<span class="g-tri t0"></span><span class="g-tri t1"></span><span class="g-tri t2"></span><span class="g-tri t3"></span>`;
+  goal.innerHTML = `<span class="g-tri t0"></span><span class="g-tri t1"></span><span class="g-tri t2"></span><span class="g-tri t3"></span><span class="g-star">★</span>`;
   board.appendChild(goal);
 
   /* ─── مهره‌ها ─── */
@@ -114,9 +114,9 @@ export function startLudo({ status, board, controls, legend }) {
   for (let p = 0; p < 4; p++) {
     for (let i = 0; i < 4; i++) {
       const t = document.createElement("div");
-      t.className = `ludo2-token p${p}` + (p === 0 ? " me" : "");
-      t.title = p === 0 ? "مهرهٔ شما (قرمز)" : `مهرهٔ کامپیوتر (${COLORS[p]})`;
-      t.innerHTML = p === 0 ? `<span class="tok-star">★</span>` : "";
+      t.className = `ludo3-token p${p}` + (p === 0 ? " me" : "");
+      t.title = p === 0 ? L("gLuYourToken") : L("gLuAiToken", { v: COLORS()[p] });
+      t.innerHTML = `<span class="tok-ring"></span>${p === 0 ? `<span class="tok-star">★</span>` : ""}`;
       board.appendChild(t);
       tokEls.push(t);
     }
@@ -181,7 +181,6 @@ export function startLudo({ status, board, controls, legend }) {
   }
 
   function tokenSpotXY(p, i, step) {
-    // جای دقیقِ مهره بعد از این گام (برای انیمیشن)
     if (step === -1) {
       const [c, r] = BASE_SLOTS[p][i];
       return [(c / 15) * 100, (r / 15) * 100];
@@ -209,7 +208,6 @@ export function startLudo({ status, board, controls, legend }) {
     }
     el.classList.remove("moving");
     steps[p][i] = path[path.length - 1];
-    // گرفتن مهره: برگشت انیمیت‌شدهٔ مهرهٔ خورده‌شده
     let captured = false;
     const ns = steps[p][i];
     if (ns <= 50) {
@@ -236,24 +234,32 @@ export function startLudo({ status, board, controls, legend }) {
     return captured;
   }
 
-  const nameOf = (p) => (p === 0 ? "شما" : `کامپیوتر ${COLORS[p]}`);
+  const nameOf = (p) => (p === 0 ? L("gLuYouRed") : L("gLuCpuRed", { v: COLORS()[p] }));
 
   function drawLegend() {
-    renderLegend(legend, COLORS.map((c, p) => ({
-      name: c, cls: `pl-${["red", "green", "yellow", "blue"][p]}`, me: p === 0, turn: p === turn && !over,
+    renderLegend(legend, [0, 1, 2, 3].map((p) => ({
+      name: `${COLORS()[p]} · ${D(steps[p].filter((s) => s === 56).length)}/${D(4)}`,
+      cls: `pl-${["red", "green", "yellow", "blue"][p]}`,
+      me: p === 0, turn: p === turn && !over,
     })));
   }
 
   const chip = (v) => `<span class="ludo2-chip">${dieHTML(v)}</span>`;
 
+  function setTurnRing() {
+    board.classList.remove("turn-p0", "turn-p1", "turn-p2", "turn-p3");
+    if (!over) board.classList.add(`turn-p${turn}`);
+  }
+
   function update(msg, rollable) {
-    status.innerHTML = msg;
+    status.innerHTML = `<span class="gs-msg">${msg}</span>`;
     drawLegend();
+    setTurnRing();
     controls.innerHTML = "";
     if (over) {
       const btn = document.createElement("button");
       btn.className = "primary-btn";
-      btn.textContent = "بازی دوباره";
+      btn.textContent = L("gLuPlayAgain");
       btn.onclick = () => startLudo({ status, board, controls, legend });
       controls.appendChild(btn);
       return;
@@ -261,13 +267,13 @@ export function startLudo({ status, board, controls, legend }) {
     if (rollable) {
       const btn = document.createElement("button");
       btn.className = "primary-btn dice-btn";
-      btn.innerHTML = `<span class="dice-ico">🎲</span> تاس بینداز`;
+      btn.innerHTML = `<span class="dice-ico">🎲</span> ${L("gRoll")}`;
       btn.onclick = userRoll;
       controls.appendChild(btn);
     }
     if (awaiting) {
       controls.appendChild(Object.assign(document.createElement("span"), {
-        className: "game-hint", textContent: "مهرهٔ چشمک‌زنِ ستاره‌دارِ شما را بزنید",
+        className: "game-hint", textContent: L("gLuPick"),
       }));
     }
   }
@@ -276,7 +282,9 @@ export function startLudo({ status, board, controls, legend }) {
     if (steps[p].every((s) => s === 56)) {
       over = true;
       placeTokens();
-      update(`${p === 0 ? "🏆 همهٔ مهره‌های شما به خانه رسید — بردید!" : `🤖 ${nameOf(p)} برد — دوباره تلاش کنید!`}`);
+      board.classList.remove("turn-p0", "turn-p1", "turn-p2", "turn-p3");
+      board.classList.add("winner-p" + p);
+      update(p === 0 ? L("gLuWin") : L("gLuLose", { v: nameOf(p) }));
       return true;
     }
     return false;
@@ -308,21 +316,21 @@ export function startLudo({ status, board, controls, legend }) {
     busy = true;
     cap = await animateMove(p, i, dice);
     const s = steps[p][i];
-    const where = s === 56 ? "رسید به خانه!" : s >= 51 ? "در ستونِ خانه" : cap ? "و یک مهره گرفت!" : "";
+    const where = s === 56 ? L("gLuGoal") : s >= 51 ? L("gLuHomeCol") : cap ? L("gLuCap") : "";
     placeTokens();
     busy = false;
     if (finishCheck(p)) return;
     const again = dice === 6 || cap;
     if (again) {
-      update(`${nameOf(p)}: ${chip(dice)} ${where} — نوبتِ دوباره!`);
-      if (p === 0) setTimeout(() => update("نوبت شما — تاس بیندازید", true), 750);
+      update(`${nameOf(p)}: ${chip(dice)} ${where} ${L("gLuAgain")}`);
+      if (p === 0) setTimeout(() => update(L("gLuYourRoll"), true), 750);
       else timer = setTimeout(aiRoll, 950);
       return;
     }
     update(`${nameOf(p)}: ${chip(dice)} ${where}`);
     setTimeout(() => {
       turn = (p + 1) % 4;
-      if (turn === 0) update("نوبت شما — تاس بیندازید", true);
+      if (turn === 0) update(L("gLuYourRoll"), true);
       else aiTurn();
     }, 950);
   }
@@ -333,13 +341,13 @@ export function startLudo({ status, board, controls, legend }) {
     sixStreak = v === 6 ? sixStreak + 1 : 0;
     if (sixStreak === 3) {
       sixStreak = 0;
-      update("سه ششِ پشت‌سرهم! نوبت می‌رود به بعدی.");
+      update(L("gLuThreeSix"));
       setTimeout(nextTurn, 950);
       return;
     }
     const moves = movable(0, v);
     if (!moves.length) {
-      update(`${chip(v)} حرکتی ندارید.${v === 6 ? " دوباره بیندازید" : ""}`);
+      update(`${chip(v)} ${L("gLuNoMove")}${v === 6 ? L("gLuRollAgain") : ""}`);
       if (v === 6) setTimeout(userRoll, 950);
       else setTimeout(() => { turn = 1; aiTurn(); }, 1150);
       return;
@@ -350,7 +358,7 @@ export function startLudo({ status, board, controls, legend }) {
       return;
     }
     awaiting = { dice: v, moves };
-    update(`${chip(v)} کدام مهره؟`);
+    update(`${chip(v)} ${L("gLuPick")}`);
     for (const m of moves) {
       const el = tokEls[m.i];
       el.classList.add("pickable");
@@ -363,12 +371,12 @@ export function startLudo({ status, board, controls, legend }) {
 
   function nextTurn() {
     turn = (turn + 1) % 4;
-    if (turn === 0) update("نوبت شما — تاس بیندازید", true);
+    if (turn === 0) update(L("gLuYourRoll"), true);
     else aiTurn();
   }
 
   function aiTurn() {
-    update(`نوبت ${nameOf(turn)}…`);
+    update(L("gLuAiTurn", { v: nameOf(turn) }));
     timer = setTimeout(aiRoll, 850);
   }
 
@@ -379,13 +387,13 @@ export function startLudo({ status, board, controls, legend }) {
     sixStreak = v === 6 ? sixStreak + 1 : 0;
     if (sixStreak === 3) {
       sixStreak = 0;
-      update(`${nameOf(p)}: سه شش! نوبت رد شد.`);
+      update(L("gLuAiThreeSix", { v: nameOf(p) }));
       setTimeout(nextTurn, 850);
       return;
     }
     const moves = movable(p, v);
     if (!moves.length) {
-      update(`${nameOf(p)}: ${chip(v)} حرکتی ندارد.`);
+      update(`${nameOf(p)}: ${chip(v)} ${L("gLuAiNoMove", { v: "" })}`);
       if (v === 6) timer = setTimeout(aiRoll, 850);
       else setTimeout(nextTurn, 850);
       return;
@@ -395,6 +403,6 @@ export function startLudo({ status, board, controls, legend }) {
   }
 
   placeTokens();
-  update("نوبت شما (قرمز ★) — با ۶ مهره بیرون می‌آید!", true);
+  update(L("gLuStart"), true);
   return () => { clearTimeout(timer); };
 }
