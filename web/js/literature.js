@@ -82,7 +82,23 @@ function pieceSub(poet, item) {
   return `${poet.book}${item.sub ? " — " + item.sub : ""}`;
 }
 
-/* ─── رندر کارت‌ها ─── */
+/* ─── رندر کارت‌ها: شعرِ کامل + تفسیر ─── */
+
+function poemHTML(item) {
+  // متنِ کاملِ شعر (هر مصراع یک خط)
+  const lines = String(item.text || "").split("\n").filter(Boolean);
+  if (!lines.length) return "";
+  return `<div class="lit-poem" dir="rtl">${lines.map((m) => `<span>${esc(m)}</span>`).join("")}</div>`;
+}
+
+function tafsirHTML(item) {
+  const t = item.tafsir || "";
+  if (!t) return "";
+  return `<div class="lit-tafsir">
+    <span class="lit-tafsir-title">📖 ${esc(L("litTafsir"))}</span>
+    <p>${esc(t)}</p>
+  </div>`;
+}
 
 function cardHTML(poet) {
   const cur = currentItem(poet);
@@ -90,6 +106,7 @@ function cardHTML(poet) {
   const { item, idx, byUser } = cur;
   const list = itemsOf(poet);
   const badge = `${L("litSample")} ${num(idx + 1)} ${L("litOf")} ${num(list.length)}`;
+  const isStory = poet.kind === "story";
   return `
     <article class="lit-card poet-card" data-poet="${poet.key}">
       <button class="lit-open" data-open="${poet.key}" title="${esc(L("litReadAll"))}">
@@ -101,10 +118,10 @@ function cardHTML(poet) {
           <h3>${poet.icon} ${esc(poetName(poet))}</h3>
           <span class="lit-sub">${esc(pieceSub(poet, item))}</span>
         </header>
-        <blockquote class="lit-beyt">
-          <span>${esc(item.m1)}</span>
-          <span>${esc(item.m2)}</span>
-        </blockquote>
+        ${isStory
+          ? `<blockquote class="lit-beyt"><span>${esc(item.m1)}</span><span>${esc(item.m2)}</span></blockquote>`
+          : poemHTML(item)}
+        ${tafsirHTML(item)}
         <div class="lit-actions">
           <button class="ghost-btn lit-more" data-more="${poet.key}">${esc(L("litAnother"))}</button>
           <button class="ghost-btn lit-browse" data-browse="${poet.key}">${esc(L("litBrowse"))}</button>
@@ -124,7 +141,7 @@ function renderAll() {
   }
 }
 
-/* ─── خوانندهٔ کامل ─── */
+/* ─── خوانندهٔ کامل: شعرِ کامل + تفسیر ─── */
 
 function openReader(poetKey, idx) {
   const poet = POETS.find((p) => p.key === poetKey);
@@ -136,13 +153,23 @@ function openReader(poetKey, idx) {
   dlg.querySelector(".reader-title").textContent =
     poet.kind === "story" ? item.title : poet.kind === "ghazal" ? L("litGhazalOf").replace("{v}", num(item.n)) : item.sub || poet.book;
   dlg.querySelector(".reader-img").src = `img/lit/${item.img}`;
-  dlg.querySelector(".reader-text").innerHTML = esc(item.text)
+  // متنِ کاملِ شعر با قلمِ نستعلیق
+  dlg.querySelector(".reader-text").innerHTML = esc(item.text || "")
     .split("\n")
+    .filter(Boolean)
     .map((m) => `<span>${m}</span>`)
     .join("");
   const beyt = dlg.querySelector(".reader-beyt");
   beyt.innerHTML = poet.kind === "story" ? `<span>${esc(item.m1)}</span><span>${esc(item.m2)}</span>` : "";
   beyt.style.display = poet.kind === "story" ? "" : "none";
+  // تفسیر زیرِ همان شعر
+  const tafsirBox = dlg.querySelector(".reader-tafsir");
+  if (tafsirBox) {
+    tafsirBox.innerHTML = item.tafsir
+      ? `<span class="lit-tafsir-title">📖 ${esc(L("litTafsir"))}</span><p>${esc(item.tafsir)}</p>`
+      : "";
+    tafsirBox.style.display = item.tafsir ? "" : "none";
+  }
   const src = dlg.querySelector(".reader-src a");
   src.href = item.src;
   src.textContent = item.src.replace("https://ganjoor.net", "ganjoor.net");
