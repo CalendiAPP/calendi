@@ -31,13 +31,6 @@ const HOME = [
 ];
 const COLORS = () => [L("gLuRed"), L("gLuGreen"), L("gLuYellow"), L("gLuBlue")];
 const MAX = 56;
-const BASE_SLOTS = [
-  [[2.1, 2.1], [3.9, 2.1], [2.1, 3.9], [3.9, 3.9]],
-  [[11.1, 2.1], [12.9, 2.1], [11.1, 3.9], [12.9, 3.9]],
-  [[11.1, 11.1], [12.9, 11.1], [11.1, 12.9], [12.9, 12.9]],
-  [[2.1, 11.1], [3.9, 11.1], [2.1, 12.9], [3.9, 12.9]],
-];
-
 const absIdx = (p, s) => (START[p] + s) % 52;
 
 function pathCenter(abs) {
@@ -64,21 +57,34 @@ export function startLudo({ status, board, controls, legend }) {
     { r: "10 / 16", c: "10 / 16", cls: "base-p2" },
     { r: "10 / 16", c: "1 / 7", cls: "base-p3" },
   ];
-  for (const b of bases) {
+  /* v0.7.5: مرکزِ دقیقِ هر چرخشِ خانه (درصدِ تخته) — مهره دقیقاً داخلِ دایره می‌نشیند */
+  const slotPos = [];   // slotPos[p][k] = {x, y} درصد
+  bases.forEach((b, p) => {
     const d = document.createElement("div");
     d.className = `ludo3-base ${b.cls}`;
     d.style.gridRow = b.r;
     d.style.gridColumn = b.c;
     d.innerHTML = `<span class="ludo3-base-frame"></span>`;
+    slotPos.push([]);
     for (let k = 0; k < 4; k++) {
       const slot = document.createElement("span");
       slot.className = "ludo3-slot";
       slot.style.top = `${(k % 2 === 0 ? 22 : 60)}%`;
       slot.style.left = `${(k < 2 ? 22 : 60)}%`;
       d.appendChild(slot);
+      slotPos[p].push(slot);
     }
     board.appendChild(d);
-  }
+  });
+  // پس از چیدمانِ DOM: مرکزِ واقعیِ هر slot بر حسب درصدِ تخته
+  const br = board.getBoundingClientRect();
+  slotPos.forEach((arr) => arr.forEach((el, k) => {
+    const r = el.getBoundingClientRect();
+    arr[k] = {
+      x: ((r.left + r.width / 2 - br.left) / br.width) * 100,
+      y: ((r.top + r.height / 2 - br.top) / br.height) * 100,
+    };
+  }));
   for (let i = 0; i < 52; i++) {
     const [c, r] = PATH[i];
     const d = document.createElement("div");
@@ -129,8 +135,8 @@ export function startLudo({ status, board, controls, legend }) {
         const step = steps[p][i];
         let x, y;
         if (step === -1) {
-          const [c, r] = BASE_SLOTS[p][i];
-          x = (c / 15) * 100; y = (r / 15) * 100;
+          const sp = slotPos[p][i];           // v0.7.5: مرکزِ دقیقِ دایرهٔ خانه
+          x = sp.x; y = sp.y;
         } else if (step === 56) {
           const off = spots["G"] || 0; spots["G"] = off + 1;
           x = 50 + (off % 2 === 0 ? -4 : 4);
@@ -205,8 +211,8 @@ export function startLudo({ status, board, controls, legend }) {
 
   function tokenSpotXY(p, i, step) {
     if (step === -1) {
-      const [c, r] = BASE_SLOTS[p][i];
-      return [(c / 15) * 100, (r / 15) * 100];
+      const sp = slotPos[p][i];               // v0.7.5
+      return [sp.x, sp.y];
     }
     if (step === EXIT_STEP) {
       // خانهٔ یک‌قدم‌قبلِ شروع: ENDِ مسیرِ این بازیکن (آخرین خانهٔ مشترکِ پیش از START)
@@ -250,9 +256,9 @@ export function startLudo({ status, board, controls, legend }) {
               steps[q][j] = -1; captured = true;
               const cel = tokEls[q * 4 + j];
               cel.classList.add("captured");
-              const [c, r] = BASE_SLOTS[q][j];
-              cel.style.left = `${(c / 15) * 100}%`;
-              cel.style.top = `${(r / 15) * 100}%`;
+              const csp = slotPos[q][j];      // v0.7.5: بازگشت به مرکزِ دایرهٔ خانه
+              cel.style.left = `${csp.x}%`;
+              cel.style.top = `${csp.y}%`;
               setTimeout(() => cel.classList.remove("captured"), 500);
             }
           }
@@ -271,9 +277,9 @@ export function startLudo({ status, board, controls, legend }) {
               captured = true;
               const cel = tokEls[q * 4 + j];
               cel.classList.add("captured");
-              const [c, r] = BASE_SLOTS[q][j];
-              cel.style.left = `${(c / 15) * 100}%`;
-              cel.style.top = `${(r / 15) * 100}%`;
+              const csp = slotPos[q][j];      // v0.7.5: بازگشت به مرکزِ دایرهٔ خانه
+              cel.style.left = `${csp.x}%`;
+              cel.style.top = `${csp.y}%`;
               setTimeout(() => cel.classList.remove("captured"), 500);
             }
           }

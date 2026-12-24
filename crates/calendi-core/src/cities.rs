@@ -30,6 +30,14 @@ pub static CITIES: &[City] = &[
         tz: 3.5,
     },
     City {
+        id: "tabriz",
+        fa: "تبریز",
+        en: "Tabriz",
+        lat: 38.0800,
+        lng: 46.2919,
+        tz: 3.5,
+    },
+    City {
         id: "isfahan",
         fa: "اصفهان",
         en: "Isfahan",
@@ -43,14 +51,6 @@ pub static CITIES: &[City] = &[
         en: "Shiraz",
         lat: 29.5918,
         lng: 52.5837,
-        tz: 3.5,
-    },
-    City {
-        id: "tabriz",
-        fa: "تبریز",
-        en: "Tabriz",
-        lat: 38.0800,
-        lng: 46.2919,
         tz: 3.5,
     },
     City {

@@ -7,6 +7,11 @@
 import { L, getLang, D, SEP, enDigits } from "./i18n.js";
 
 const EN = (s) => enDigits(s);
+/** v0.7.5: گروه‌بندیِ ۳رقمیِ زنده — ۱۲۳۴۵۶۷ → ۱٬۲۳۴٬۵۶۷ (ارقامِ زبانِ جاری) */
+const group3 = (digits) => {
+  const g = String(digits).replace(/\B(?=(\d{3})+(?!\d))/g, SEP());
+  return D(g);
+};
 const fmt = (n) => {
   const g = Math.round(n).toLocaleString("en-US");
   return D(g.replace(/,/g, SEP()));
@@ -407,10 +412,10 @@ export function initFeeCalc() {
     }
   });
   el("feeAmount").addEventListener("input", (e) => {
-    // تایپِ زنده با ارقامِ زبانِ جاری: در فارسی فارسی می‌نویسد، در انگلیسی لاتین
+    // v0.7.5: تایپِ زنده با ارقامِ زبانِ جاری + جداکنندهٔ ۳رقمی برای خواناییِ مبلغ
     const raw = EN(e.target.value).replace(/[^\d]/g, "");
     amount = parseInt(raw || "0", 10);
-    e.target.value = raw ? D(raw) : "";
+    e.target.value = raw ? group3(raw) : "";
     el("feeSlider").value = Math.min(Math.max(amount, method.min), method.max);
     renderResult();
     renderCompare();

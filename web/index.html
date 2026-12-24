@@ -244,7 +244,6 @@
       <section id="tab-fee" class="panel">
         <section class="fee card-panel" aria-label="محاسبهٔ کارمزد کارت به کارت">
           <h2 class="lit-title" id="feeTitle">💳 کارمزد کارت به کارت و خدمات بانکی — تعرفهٔ ۱۴۰۵</h2>
-          <p class="fee-sub" id="feeSub">قبل از زدنِ دکمهٔ تأیید، کارمزدِ انتقال پول را دقیق حساب کنید. مبالغ، حداکثرِ نرخِ مصوب‌اند؛ بانک‌ها می‌توانند تا ۳۰٪ تخفیف بدهند.</p>
 
           <div class="fee-sec">
             <h3 id="feeS1">۰۱ · محاسبهٔ کارمزد</h3>
@@ -306,7 +305,11 @@
         <section class="unit card-panel" aria-label="تبدیل واحد">
           <h2 class="lit-title" id="unitTitle">📐 تبدیل واحد</h2>
           <p class="fee-sub" id="unitSub">هر کمیت را به هر واحدی تبدیل کنید — از متر و مثقال تا گیگابایت و سال نوری.</p>
-          <div id="unitCats" class="unit-cats"></div>
+          <div class="unit-cat-row">
+            <label for="unitCatSel" id="unitCatLbl">دستهٔ کمیت</label>
+            <select id="unitCatSel" class="unit-cat-sel"></select>
+          </div>
+          <div id="unitCats" class="unit-cats" hidden></div>
           <div class="unit-main">
             <div class="unit-row">
               <div class="field"><label id="unitFromLbl">از</label><select id="unitFrom"></select></div>

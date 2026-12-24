@@ -124,6 +124,15 @@ async function boot() {
 
   // شهرها
   state.cities = api({ t: "cities" }).cities;
+  // v0.7.5: سه شهرِ پیش‌فرضِ اوقات شرعی — تهران، مشهد، تبریز — همیشه اولِ فهرست
+  {
+    const tops = ["tehran", "mashhad", "tabriz"];
+    state.cities.sort((a, b) => {
+      const ai = tops.indexOf(a.id), bi = tops.indexOf(b.id);
+      if (ai >= 0 || bi >= 0) return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi);
+      return 0; // بقیه به ترتیبِ هسته
+    });
+  }
   fillCitySelect();
   // امروز (تاریخ محلی مرورگر)
   const now = new Date();
@@ -250,7 +259,7 @@ function applyLang() {
   $("btnGps").querySelector("span").textContent = L("myLocation");
   $("meTitle").textContent = L("monthEventsTitle");
   // سرصفحه‌های ثابتِ کارت به کارت
-  const feeStatics = { feeTitle: "feeTitle", feeSub: "feeSub", feeS1: "feeS1", feeS2: "feeS2", feeS3: "feeS3", feeS4: "feeS4", feeS4sub: "feeS4sub", feeS5: "feeS5", feeS5p1: "feeS5p1", feeS5p2: "feeS5p2", feeAmountLabel: "feeAmountLabel", thRow: "thRow", thService: "thService", thCat: "thCat", thType: "thType", thFee: "thFee" };
+  const feeStatics = { feeTitle: "feeTitle", feeS1: "feeS1", feeS2: "feeS2", feeS3: "feeS3", feeS4: "feeS4", feeS4sub: "feeS4sub", feeS5: "feeS5", feeS5p1: "feeS5p1", feeS5p2: "feeS5p2", feeAmountLabel: "feeAmountLabel", thRow: "thRow", thService: "thService", thCat: "thCat", thType: "thType", thFee: "thFee" };
   for (const [id, key] of Object.entries(feeStatics)) {
     const el = $(id);
     if (el) el.textContent = L(key);
@@ -261,7 +270,7 @@ function applyLang() {
     b.textContent = L(b.dataset.f === "all" ? "feeSvcAll" : b.dataset.f === "fixed" ? "feeSvcFixed" : "feeSvcDep");
   });
   const fv = document.getElementById("footerVersion");
-  if (fv) fv.textContent = "v0.7.4";
+  if (fv) fv.textContent = "v0.7.5";
   updateLiteratureLang(state.lang, D);
   // تنظیمات
   const dlg = $("settingsDlg");

@@ -175,15 +175,17 @@ export function startSNL({ status, board, controls, legend }) {
     tok.push(t);
   }
 
-  function setToken(i, n, offset = 0) {
+  /* v0.7.5: مهره دقیقاً وسطِ کادر — مرکزِ خانه با جابه‌جاییِ جزئیِ افقی برای دو مهره */
+  const TOK_DXY = [[-1.6, 0], [1.6, 0]];   // جداکردنِ دو مهره در یک خانه
+  function setToken(i, n) {
     if (n === 0) {
-      tok[i].style.left = i === 0 ? "4%" : "96%";
-      tok[i].style.top = "96%";
+      tok[i].style.left = `${(i === 0 ? 6 : 94) + TOK_DXY[i][0]}%`;
+      tok[i].style.top = "88%";
       return;
     }
     const c = cellCenter(n);
-    tok[i].style.left = `${c.x + offset}%`;
-    tok[i].style.top = `${c.y}%`;
+    tok[i].style.left = `${c.x + TOK_DXY[i][0]}%`;
+    tok[i].style.top = `${c.y + TOK_DXY[i][1]}%`;
   }
   setToken(0, 0); setToken(1, 0);
 
@@ -191,7 +193,7 @@ export function startSNL({ status, board, controls, legend }) {
     // پرشِ خانه‌به‌خانه با فشردگی
     const dir = toN > fromN ? 1 : -1;
     for (let n = fromN + dir; n !== toN + dir; n += dir) {
-      setToken(i, n, i === 0 ? -2.4 : 2.4);
+      setToken(i, n);
       tok[i].classList.add("hop");
       await delay(115);
       tok[i].classList.remove("hop");
@@ -200,7 +202,7 @@ export function startSNL({ status, board, controls, legend }) {
     if (LADDERS[toN]) {
       tok[i].classList.add(effect || "climb");
       await delay(180);
-      setToken(i, LADDERS[toN], i === 0 ? -2.4 : 2.4);
+      setToken(i, LADDERS[toN]);
       await delay(650);
       tok[i].classList.remove("climb");
       return LADDERS[toN];
@@ -208,7 +210,7 @@ export function startSNL({ status, board, controls, legend }) {
     if (SNAKES[toN]) {
       tok[i].classList.add(effect || "slide");
       await delay(180);
-      setToken(i, SNAKES[toN], i === 0 ? -2.4 : 2.4);
+      setToken(i, SNAKES[toN]);
       await delay(700);
       tok[i].classList.remove("slide");
       return SNAKES[toN];

@@ -346,8 +346,9 @@ function catLabel(c) { return getLang() === "fa" ? c.fa : c.en; }
 /* ─── رندر ─── */
 
 function renderCats() {
-  $("unitCats").innerHTML = CATS.map((c) =>
-    `<button class="unit-cat${c.k === catKey ? " on" : ""}" data-cat="${c.k}">${c.icon} <span>${catLabel(c)}</span></button>`).join("");
+  // v0.7.5: منوی کشوییِ دسته‌ها
+  $("unitCatSel").innerHTML = CATS.map((c) =>
+    `<option value="${c.k}"${c.k === catKey ? " selected" : ""}>${c.icon} ${catLabel(c)}</option>`).join("");
 }
 
 function fillSelects() {
@@ -397,6 +398,7 @@ function convert() {
 
 function renderStatics() {
   $("unitTitle").textContent = "📐 " + L("unitTitle");
+  $("unitCatLbl").textContent = L("unitCatLabel");
   $("unitSub").textContent = L("unitSub");
   $("unitFromLbl").textContent = L("unitFrom");
   $("unitToLbl").textContent = L("unitTo");
@@ -416,16 +418,23 @@ function renderAll() {
 
 /* ─── راه‌اندازی ─── */
 
+/** v0.7.5: انتخابِ دسته — پیش‌فرض: اولین و دومین واحدِ هر دسته */
+function setCat(k) {
+  catKey = k;
+  const c = cat();
+  fromKey = c.units[0].k;
+  toKey = (c.units[1] || c.units[0]).k;
+  renderAll();
+}
+
 export function initUnitConv() {
+  $("unitCatSel").addEventListener("change", (e) => {
+    setCat(e.target.value);
+  });
   $("unitCats").addEventListener("click", (e) => {
     const b = e.target.closest("[data-cat]");
     if (!b) return;
-    catKey = b.dataset.cat;
-    const c = cat();
-    // پیش‌فرض: اولین و دومین واحدِ هر دسته
-    fromKey = c.units[0].k;
-    toKey = (c.units[1] || c.units[0]).k;
-    renderAll();
+    setCat(b.dataset.cat);
   });
 
   $("unitFrom").addEventListener("change", (e) => { fromKey = e.target.value; convert(); });
